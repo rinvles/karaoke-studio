@@ -28,11 +28,12 @@ Uzun karaoke oturumları için video hazırlayıcı. Şarkıyı adıyla ara, kı
    - Tek bir satırın zamanı kaymışsa: imleci o satıra koy, şarkıda doğru yerde *⏱ Bu satırın zamanı = şu an*'a bas, sonra *Kaydet*.
 4. **Video ayarları:** Arka plan seç ya da kendi görselini/videonu yükle. Yazı rengi arka plana göre otomatik seçilir, istersen elle değiştir.
 5. Alttan önce **İlk 60 sn'yi dene**, beğenince **Videoyu oluştur**. Video `Videolar` klasörüne kaydedilir.
-6. Video bitince **YouTube'a yüklemek ister misin?** diye sorar. *YouTube'da yükle* dersen:
+6. **Geçişler** (*Görünüm → Şarkı geçişleri*): 🔥 *Yaratıcı* (ritmi bulup son ölçüyü hızlanarak döndürür, yeni şarkı tam vuruşta “drop” ile girer), 🎧 *DJ geçişi* (filtre + bas değişimi), 🌊 *Eko çıkışı*, 〰 *Yumuşak*, ⏸ *Sessiz boşluk*. Bir şarkıda **⇄ Geçişi dinle** ile sonraki şarkıya geçişi videoyu oluşturmadan duyabilirsin.
+7. Video bitince **YouTube'a yüklemek ister misin?** diye sorar. Aşağıdaki kurulumu yaptıysan **Gizli yükle** ile video başlığı ve şarkı listesiyle kanalına gizli yüklenir, sonra YouTube Studio'da açıp kontrol edersin. Kurulum yoksa (ya da *Kendim yükleyeceğim* dersen):
    - YouTube'un yükleme sayfası açılır (kanal, başlık, gizlilik seçimlerini sen yaparsın),
    - video dosyası klasörde seçili olarak açılır — YouTube'a sürükleyip bırak,
    - şarkı listesi panoya kopyalanır — YouTube'da *Açıklama* kutusuna yapıştır, videoda şarkı bölümleri olur.
-   Yükleme bitince **Yükledim, temizle** → **Eminim, sil** dersen oturumdaki şarkılar ve video bilgisayardan silinir.
+   Yükleme bitince **Temizle / Yükledim, temizle** → **Eminim, sil** dersen oturumdaki şarkılar ve video bilgisayardan silinir.
 
 1 saatlik 1080p video, NVIDIA kodlayıcıyla (NVENC) genelde birkaç dakikada çıkar. *720p* seçersen daha da hızlı olur.
 
@@ -43,6 +44,18 @@ Uzun karaoke oturumları için video hazırlayıcı. Şarkıyı adıyla ara, kı
 3. Hiç yoksa **Whisper** kulaktan yazar (vokal kanalını dinler). Bunu mutlaka kontrol et.
 
 > İpucu: Klip versiyonları (başında intro olan) LRCLIB zamanlamasıyla kayabilir. Mümkünse "Official Audio" linklerini kullan ya da *Söz kaydırma* ile düzelt.
+
+## YouTube'a otomatik gizli yükleme (isteğe bağlı, bir kerelik ~10 dk)
+
+1. **console.cloud.google.com** → üstten yeni bir proje oluştur (ör. *Karaoke Studio*).
+2. *APIs & Services → Library* → **YouTube Data API v3** → **Enable**.
+3. *Google Auth Platform* (ya da *OAuth consent screen*) → **Get started**: uygulama adı ve e-postanı yaz, kitle (Audience) olarak **External** seç.
+4. *Audience* → **Test users** → kendi Gmail adresini ekle.
+5. *Clients* → **Create client** → tür: **Desktop app** → oluştur → **Download JSON**.
+6. İnen dosyanın adını **`client_secret.json`** yap ve `C:\KaraokeStudio` klasörüne koy.
+
+İlk yüklemede bilgisayarda Google giriş penceresi açılır; hesabını/kanalını seçip izin verirsin. Videolar her zaman **gizli** yüklenir; yayınlamak istersen Studio'dan sen değiştirirsin.
+Not: Uygulama Google'da “test” modunda kaldığı için giriş yaklaşık haftada bir yenilenebilir; o zaman pencere tekrar açılır.
 
 ## Spotify (isteğe bağlı)
 
@@ -68,6 +81,8 @@ Spotify linkleri anahtarsız da çalışır. Çalışmazsa developer.spotify.com
 - `app/ml.py` — Demucs (vokal ayırma) ve Whisper (söz çıkarma/zamanlama)
 - `app/lyrics.py` — LRCLIB, LRC okuma/yazma, metin–ses hizalama, ekran blokları
 - `app/render.py` — ASS altyazı ve ffmpeg (NVENC) ile video üretimi
+- `app/transitions.py`, `app/beats.py` — şarkı geçişleri (DJ, eko, yaratıcı loop-roll) ve ritim analizi
+- `app/youtube.py` — isteğe bağlı gizli YouTube yükleme
 - `app/static/index.html` — arayüz
 - `docs/` — GitHub Pages tanıtım sayfası
 

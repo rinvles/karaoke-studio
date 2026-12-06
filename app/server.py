@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import Body, FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import lyrics, render, sources, store, style, worker
+from . import lyrics, render, sources, store, style, worker, youtube
 
 STATIC = Path(__file__).parent / "static"
 _cancel = threading.Event()
@@ -83,8 +83,9 @@ def state():
         "colors": colors(),
         "colors_auto": store.STATE.get("colors_auto"),
         "render": store.RENDER,
-        "total": render.total_duration(tl, float(st.get("song_gap", 2))),
+        "total": render.total_duration(tl),
         "queue": worker.Q.qsize(),
+        "youtube": youtube.status(),
     }
 
 
@@ -231,6 +232,22 @@ def peaks(sid: str):
     return data
 
 
+@app.get("/api/songs/{sid}/transition")
+def transition_preview(sid: str):
+    """Bu şarkıdan sıradaki hazır şarkıya geçişin kısa önizlemesi (WAV)."""
+    from . import audio
+    st = store.STATE["settings"]
+    tl = render.build_timeline(store.STATE["songs"], st, store.DIRS["songs"])
+    idx = next((i for i, e in enumerate(tl) if e["song"]["id"] == sid), None)
+    if idx is None or idx == len(tl) - 1:
+        raise HTTPException(404, "Bundan sonra hazır bir şarkı yok.")
+    a, b = tl[idx], tl[idx + 1]
+    y = audio.transition_preview(a, b, st)
+    out = store.DIRS["cache"] / "transition_preview.wav"
+    audio.write_wav(out, y)
+    return FileResponse(out, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/audio/{sid}/{kind}")
 def song_audio(sid: str, kind: str):
     if kind not in ("vocals", "instrumental", "source") or not re.fullmatch(r"[0-9a-f]+", sid):
@@ -334,7 +351,8 @@ def start_render(body: dict = Body(default={})):
         raise HTTPException(409, "Zaten bir video oluşturuluyor.")
     _cancel.clear()
     test = bool(body.get("test"))
-    store.RENDER.update(status="running", stage="Başlıyor", progress=0.0, message="", output=None, test=test)
+    store.RENDER.update(status="running", stage="Başlıyor", progress=0.0, message="", output=None, test=test,
+                        upload={"status": "idle", "progress": 0.0, "message": "", "video_id": None})
     threading.Thread(target=_render_thread, args=(test,), daemon=True).start()
     return {"ok": True}
 
@@ -376,13 +394,38 @@ def show_video():
     return {"ok": True}
 
 
+def _upload_thread(video: Path, title: str):
+    U = store.RENDER["upload"]
+    try:
+        desc = ("Şarkılar:\n" + (store.RENDER.get("chapters") or "") + "\n\nKaraoke Studio ile hazırlandı.").strip()
+        vid = youtube.upload(video, title, desc,
+                             lambda f: U.update(progress=round(f, 4), message="YouTube'a yükleniyor"),
+                             lambda: U.update(message="Bilgisayarda açılan Google penceresinde hesabını seç ve izin ver"))
+        U.update(status="done", progress=1.0, video_id=vid, message="YouTube'a gizli olarak yüklendi")
+    except Exception as e:
+        traceback.print_exc()
+        U.update(status="error", message=f"Yüklenemedi: {str(e)[-400:]}")
+
+
+@app.post("/api/youtube_upload")
+def youtube_upload(body: dict = Body(default={})):
+    v = _video()
+    if not youtube.CLIENT.exists():
+        raise HTTPException(400, "YouTube otomatik yükleme kurulmamış (client_secret.json yok).")
+    if store.RENDER["upload"]["status"] == "running":
+        raise HTTPException(409, "Yükleme zaten sürüyor.")
+    store.RENDER["upload"] = {"status": "running", "progress": 0.0, "message": "Hazırlanıyor", "video_id": None}
+    threading.Thread(target=_upload_thread, args=(v, (body.get("title") or "Karaoke oturumu")[:100]), daemon=True).start()
+    return {"ok": True}
+
+
 @app.post("/api/clear_session")
 def clear():
     """Kullanıcı YouTube'a yüklediğini onayladıktan sonra şarkıları ve videoyu siler."""
     v = _video()
     n = clear_session(v)
     store.RENDER.update(status="idle", stage="", progress=0.0, message=f"Temizlendi: {n} şarkı ve video silindi.",
-                        output=None, chapters="")
+                        output=None, chapters="", upload={"status": "idle", "progress": 0.0, "message": "", "video_id": None})
     return {"deleted": n}
 
 

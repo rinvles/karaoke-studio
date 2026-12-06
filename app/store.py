@@ -31,6 +31,9 @@ DEFAULT_SETTINGS = {
     "max_lines": 4,
     "block_gap": 2.5,
     "song_gap": 2.0,
+    "transition": "dj",             # gap | crossfade | dj | echo
+    "transition_len": 6.0,          # saniye
+    "normalize": True,              # şarkıların ses seviyesini eşitle
     "vocal": 1.0,                   # 0..1 — tüm şarkılar için varsayılan vokal seviyesi
     "title_cards": True,
     "countdown": True,
@@ -43,7 +46,8 @@ DEFAULT_SETTINGS = {
 LOCK = threading.RLock()
 STATE: dict = {"songs": [], "settings": dict(DEFAULT_SETTINGS), "colors_auto": None}
 RENDER: dict = {"status": "idle", "stage": "", "progress": 0.0, "message": "", "output": None,
-                "chapters": "", "test": False}
+                "chapters": "", "test": False,
+                "upload": {"status": "idle", "progress": 0.0, "message": "", "video_id": None}}
 
 
 def ensure_dirs():

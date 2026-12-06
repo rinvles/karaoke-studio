@@ -45,9 +45,8 @@ def resolve_background(bg_id: str, darken: float, blur: float, dirs: dict) -> di
 # ---------------------------------------------------------------- zaman çizelgesi
 
 def build_timeline(songs: list[dict], settings: dict, songs_dir: Path) -> list[dict]:
-    tl, t = [], 0.0
+    tl = []
     gvoc = float(settings.get("vocal", 1.0))
-    gap = float(settings.get("song_gap", 2.0))
     for s in songs:
         if s.get("status") != "ready":
             continue
@@ -59,17 +58,84 @@ def build_timeline(songs: list[dict], settings: dict, songs_dir: Path) -> list[d
             continue
         voc = s.get("vocal")
         tl.append({
-            "song": s, "folder": songs_dir / s["id"], "offset": t,
+            "song": s, "folder": songs_dir / s["id"],
             "trim_start": ts, "trim_end": te, "dur": te - ts,
             "cut_end": te < dur - 0.5,
             "vocal": gvoc if voc is None else float(voc),
+            "overlap_next": 0.0,
         })
-        t += te - ts + gap
+    mode = settings.get("transition", "dj")
+    L = float(settings.get("transition_len", 6.0))
+    gap = float(settings.get("song_gap", 2.0))
+    for i in range(len(tl) - 1):
+        a, b = tl[i], tl[i + 1]
+        a["trans_next"] = mode
+        if mode == "creative" and plan_creative(a, b):
+            continue
+        if mode == "creative":
+            a["trans_next"] = "dj"   # ritim bulunamadı: DJ geçişine düş
+        if mode != "gap":
+            a["overlap_next"] = round(min(L, a["dur"] / 3, b["dur"] / 3), 3)
+    t = 0.0
+    for i, e in enumerate(tl):
+        e["offset"] = t
+        if i < len(tl) - 1:
+            t += e["dur"] - e["overlap_next"] + (gap if mode == "gap" else 0)
     return tl
 
 
-def total_duration(tl: list[dict], gap: float) -> float:
-    return sum(e["dur"] for e in tl) + gap * max(0, len(tl) - 1)
+def _beats_cached(folder: Path, start: float, end: float) -> dict | None:
+    """Şarkının bir bölümünün ritim analizi (data/songs/<id>/beats.json içinde saklanır)."""
+    import json
+    from . import beats
+    cache = folder / "beats.json"
+    try:
+        data = json.loads(cache.read_text()) if cache.exists() else {}
+    except Exception:
+        data = {}
+    key = f"{start:.2f}-{end:.2f}"
+    if key not in data:
+        src = folder / "instrumental.wav" if (folder / "instrumental.wav").exists() else folder / "source.wav"
+        try:
+            data[key] = beats.analyze(audio.read_wav(src, start, end))
+        except Exception:
+            data[key] = None
+        try:
+            cache.write_text(json.dumps(data))
+        except Exception:
+            pass
+    return data[key]
+
+
+def plan_creative(a: dict, b: dict) -> bool:
+    """a'nın sonunu ritme oturan bir vuruşta keser (roll başlar), b'yi ilk vuruşundan başlatır."""
+    from .transitions import ROLL_BEATS
+    ws = max(a["trim_start"], a["trim_end"] - 16)
+    an = _beats_cached(a["folder"], ws, a["trim_end"])
+    if not an or an["conf"] < 0.12 or not an["beats"]:
+        return False
+    beat = an["beat"]
+    cands = [ws + x for x in an["beats"] if ws + x + 4 * beat <= a["trim_end"] and ws + x >= a["trim_start"] + 8 * beat]
+    if not cands:
+        return False
+    cut = cands[-1]
+    # gelen şarkıyı ilk güçlü vuruşundan başlat (en fazla 3 sn kaydır)
+    bn = _beats_cached(b["folder"], b["trim_start"], min(b["trim_end"], b["trim_start"] + 12))
+    if bn and bn["beats"] and bn["beats"][0] <= 3.0:
+        b["trim_start"] = round(b["trim_start"] + bn["beats"][0], 3)
+        b["dur"] = b["trim_end"] - b["trim_start"]
+    b["impact"] = True
+    a["cut"] = cut
+    a["roll_beat"] = beat
+    a["trim_end"] = min(a["trim_end"], cut + 4 * beat + 0.05)
+    a["dur"] = cut - a["trim_start"] + ROLL_BEATS * beat
+    a["lyrics_until"] = cut - a["trim_start"]
+    a["cut_end"] = True
+    return True
+
+
+def total_duration(tl: list[dict], gap: float = 0.0) -> float:
+    return (tl[-1]["offset"] + tl[-1]["dur"]) if tl else 0.0
 
 
 def song_blocks(song: dict, settings: dict, trim: tuple[float, float] | None = None) -> list[dict]:
@@ -147,12 +213,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
     for e in tl:
         s = e["song"]
-        seg0, seg1 = e["offset"], e["offset"] + e["dur"]
+        seg0 = e["offset"]
+        seg1 = seg0 + (e["lyrics_until"] if "lyrics_until" in e else e["dur"] - e.get("overlap_next", 0.0) * 0.5)
         shift = e["offset"] - e["trim_start"]
         if show_titles:
             name = " — ".join(x for x in (s.get("artist"), s.get("title")) if x)
             add(seg0 + 0.4, min(seg0 + 6.0, seg1), "Title", "{\\fad(500,600)}" + ass_escape(name))
-        blocks = song_blocks(s, settings, (e["trim_start"], e["trim_end"]))
+        blocks = song_blocks(s, settings, (e["trim_start"], e["trim_start"] + (seg1 - seg0)))
         prev_end = seg0
         for bl in blocks:
             ss = max(bl["show_start"] + shift, seg0)
@@ -277,7 +344,7 @@ def run_render(songs: list[dict], settings: dict, colors: dict, dirs: dict,
     work.mkdir(parents=True)
 
     progress("Ses birleştiriliyor", 0.0)
-    audio.build_master(tl, work / "master.wav", gap, limit)
+    audio.build_master(tl, work / "master.wav", settings, limit)
     progress("Altyazı hazırlanıyor", 0.0)
     family, bold = style.collect_font(settings.get("font", "Segoe UI Black"), dirs["fonts"], work / "fonts")
     build_ass(tl, settings, colors, family, bold, work / "subs.ass", limit)
