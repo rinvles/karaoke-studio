@@ -3,7 +3,7 @@
 Uzun karaoke oturumları için video hazırlayıcı. Şarkıyı adıyla ara, kırp, vokali istediğin kadar kıs; sözler otomatik bulunur ve zamanlanır, bütün oturum tek bir videoda toplanır. Bilgisayarında çalışır, tarayıcıda açılır.
 
 **🌐 Tanıtım sayfası:** https://rinvles.github.io/karaoke-studio/  
-**⬇ İndir:** [KaraokeStudio.zip](https://github.com/rinvles/karaoke-studio/releases/latest/download/KaraokeStudio.zip)
+**⬇ İndir:** [karaoke-studio-main.zip](https://github.com/rinvles/karaoke-studio/archive/refs/heads/main.zip)
 
 ![Karaoke Studio arayüzü](docs/img/editor.webp)
 
