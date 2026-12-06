@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoke Studio</title>
+<style>
+  :root{
+    --bg:#0f1117; --panel:#161922; --raised:#1d212c; --raised2:#242938; --hair:rgba(255,255,255,.07); --hair2:rgba(255,255,255,.12);
+    --text:#e9ebf1; --muted:#8a92a6; --faint:#5d6478;
+    --accent:#93adff; --accent2:#b9a3ff; --ok:#86d3a3; --warn:#e7c37f; --err:#f09494;
+    --r:16px; --r-sm:10px; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:radial-gradient(1200px 600px at 75% -10%, #1b2033 0%, transparent 60%), var(--bg);color:var(--text);
+    font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  button,input,select,textarea{font:inherit;color:inherit}
+  ::selection{background:rgba(147,173,255,.35)}
+  ::-webkit-scrollbar{width:10px;height:10px} ::-webkit-scrollbar-thumb{background:#2a2f3d;border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+  .hidden{display:none!important}
+  .muted{color:var(--muted)} .faint{color:var(--faint)} .small{font-size:12.5px}
+
+  /* ---------- üst bar */
+  header{display:flex;align-items:center;gap:14px;padding:16px 28px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;letter-spacing:.2px}
+  .logo i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-style:normal;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#121521;font-size:16px}
+  .pill{font-size:12px;color:var(--muted);border:1px solid var(--hair);border-radius:20px;padding:4px 10px;background:rgba(255,255,255,.02)}
+  .pill.ok::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:7px;vertical-align:1px}
+  header .space{flex:1}
+
+  main{display:grid;grid-template-columns:400px minmax(0,1fr);gap:22px;padding:4px 28px 130px;max-width:1560px;margin:0 auto;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--hair);border-radius:var(--r);padding:18px}
+  .panel + .panel{margin-top:18px}
+  .ptitle{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+  .ptitle .space{flex:1}
+
+  input[type=text],input[type=search],select,textarea{background:var(--raised);border:1px solid var(--hair);border-radius:var(--r-sm);padding:9px 12px;width:100%;outline:none;transition:border-color .15s, box-shadow .15s}
+  input:focus,select:focus,textarea:focus{border-color:rgba(147,173,255,.55);box-shadow:0 0 0 3px rgba(147,173,255,.12)}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 55%, calc(100% - 12px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+  .btn{display:inline-flex;align-items:center;gap:7px;background:var(--raised);border:1px solid var(--hair);border-radius:var(--r-sm);padding:8px 13px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,transform .05s;text-decoration:none}
+  .btn:hover{background:var(--raised2);border-color:var(--hair2)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#141726;font-weight:650}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.ghost{background:none;border-color:transparent;color:var(--muted)} .btn.ghost:hover{color:var(--text);background:var(--raised)}
+  .btn.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
+  .btn:disabled{opacity:.4;cursor:default;filter:none}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap} .grow{flex:1}
+  label.f{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin:14px 0 6px} label.f b{color:var(--text);font-weight:600}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:none;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--accent) var(--p,50%),#2b3040 var(--p,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;margin-top:-5.5px;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+  input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;vertical-align:-2px;margin:0 6px 0 0}
+  code{background:var(--raised);padding:1px 6px;border-radius:6px;font-size:12px}
+
+  /* ---------- arama */
+  .search{position:relative}
+  .search input{padding:13px 14px 13px 42px;font-size:15px;border-radius:12px;background:var(--raised)}
+  .search .ico{position:absolute;left:14px;top:13px;opacity:.55;pointer-events:none}
+  .search .spin{position:absolute;right:14px;top:15px;width:16px;height:16px;border:2px solid var(--hair2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .results{margin-top:10px;max-height:480px;overflow:auto;border-radius:12px}
+  .res{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:8px;border-radius:12px;cursor:pointer;transition:background .12s}
+  .res:hover{background:var(--raised)}
+  .res img{width:96px;height:54px;object-fit:cover;border-radius:8px;background:#222}
+  .res .t{font-weight:550;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .res .s{font-size:12px;color:var(--muted);margin-top:2px}
+  .tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:20px;margin:3px 4px 0 0;background:var(--raised2);color:var(--muted)}
+  .tag.good{color:var(--ok);background:rgba(134,211,163,.1)}
+  .addbtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--hair2);background:none;cursor:pointer;font-size:18px;color:var(--accent);display:grid;place-items:center;transition:all .15s}
+  .res:hover .addbtn{background:var(--accent);color:#141726;border-color:transparent}
+  .res.added .addbtn{background:rgba(134,211,163,.15);color:var(--ok);border-color:transparent;font-size:15px}
+  .hint{color:var(--faint);font-size:12.5px;padding:10px 4px 2px;line-height:1.6}
+
+  /* ---------- oturum listesi */
+  #songList{list-style:none;margin:0;padding:0;max-height:calc(100vh - 330px);overflow:auto}
+  #songList li{display:grid;grid-template-columns:16px 64px 1fr auto;gap:11px;align-items:center;padding:8px;border-radius:12px;cursor:pointer;position:relative;border:1px solid transparent;transition:background .12s}
+  #songList li:hover{background:var(--raised)}
+  #songList li.sel{background:var(--raised);border-color:var(--hair2)}
+  #songList li.drag-over{box-shadow:inset 0 2px 0 var(--accent)}
+  .grip{color:var(--faint);font-size:12px;cursor:grab;text-align:center;user-select:none}
+  .thumb{width:64px;height:36px;border-radius:7px;object-fit:cover;background:linear-gradient(135deg,#252a38,#1c2030);display:grid;place-items:center;color:var(--faint);font-size:14px}
+  .meta{min-width:0}
+  .meta b{display:block;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st{font-size:11.5px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+  .st.ready{color:var(--ok)} .st.error{color:var(--err)} .st.busy{color:var(--warn)}
+  .st.busy::before{content:"";width:10px;height:10px;border:2px solid rgba(231,195,127,.3);border-top-color:var(--warn);border-radius:50%;animation:spin .9s linear infinite}
+  .del{position:absolute;right:6px;top:6px;opacity:0;background:var(--raised2);border:none;border-radius:6px;cursor:pointer;color:var(--muted);width:22px;height:22px;font-size:13px}
+  #songList li:hover .del{opacity:1} .del:hover{color:var(--err)}
+  .empty{color:var(--muted);text-align:center;padding:34px 16px;line-height:1.7}
+  .empty .big{font-size:34px;opacity:.6;margin-bottom:6px}
+
+  /* ---------- sekmeler */
+  .seg{display:inline-flex;background:var(--panel);border:1px solid var(--hair);border-radius:12px;padding:4px;margin-bottom:18px}
+  .seg button{background:none;border:none;border-radius:9px;padding:7px 18px;cursor:pointer;color:var(--muted);font-weight:550}
+  .seg button.on{background:var(--raised2);color:var(--text)}
+
+  /* ---------- oynatıcı */
+  .stage{position:relative;border-radius:14px;overflow:hidden;box-shadow:var(--shadow);background:#000}
+  canvas{display:block;width:100%}
+  .stage .badge{position:absolute;right:12px;top:12px;font-size:11.5px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);padding:4px 10px;border-radius:20px;color:#ddd}
+  .controls{display:flex;align-items:center;gap:14px;margin-top:14px}
+  .play{width:46px;height:46px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#141726;font-size:17px;display:grid;place-items:center;flex:none;box-shadow:0 6px 18px rgba(147,173,255,.25)}
+  .time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+  .time b{color:var(--text);font-weight:600}
+  #timeline{height:78px;border-radius:10px;background:var(--raised);cursor:pointer;margin-top:12px;touch-action:none}
+  .tl-legend{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
+
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+  .cols .panel + .panel{margin-top:0}
+  .tfield{display:flex;gap:8px;align-items:center}
+  .tfield input{width:96px;text-align:center;font-variant-numeric:tabular-nums}
+  .scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint);margin-top:-2px}
+  .warn{color:var(--warn);font-size:13px;margin:6px 0 0;display:flex;gap:8px}
+  .warn:empty{display:none}
+  .src{font-size:12.5px;color:var(--muted)}
+  .lyr-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  #lrc{font-family:"Cascadia Mono",Consolas,monospace;font-size:13px;min-height:300px;line-height:1.65;white-space:pre;resize:vertical;tab-size:2}
+  details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:4px}
+  details[open] summary{margin-bottom:10px}
+
+  /* ---------- görünüm sekmesi */
+  .bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .bg{position:relative;border-radius:12px;overflow:hidden;cursor:pointer;aspect-ratio:16/9;background:#000;outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s}
+  .bg img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+  .bg:hover img{transform:scale(1.04)}
+  .bg.sel{outline-color:var(--accent)}
+  .bg span{position:absolute;left:8px;bottom:6px;font-size:11.5px;text-shadow:0 1px 4px #000;font-weight:550}
+  .bg .del{opacity:0} .bg:hover .del{opacity:1}
+  .bg.up{display:grid;place-items:center;background:var(--raised);border:1px dashed var(--hair2);color:var(--muted);font-size:12.5px;text-align:center}
+  .bg.up:hover{color:var(--text);border-color:var(--accent)}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 22px} .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+  .colorrow{display:flex;align-items:center;gap:10px}
+  input[type=color]{-webkit-appearance:none;width:40px;height:34px;border:1px solid var(--hair2);border-radius:9px;background:none;padding:3px;cursor:pointer}
+  input[type=color]::-webkit-color-swatch-wrapper{padding:0} input[type=color]::-webkit-color-swatch{border:none;border-radius:6px}
+  .check{display:flex;align-items:center;font-size:13px;margin:8px 0}
+
+  /* ---------- render dock */
+  .dock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(1100px,calc(100% - 40px));background:rgba(24,27,37,.92);backdrop-filter:blur(14px);
+    border:1px solid var(--hair2);border-radius:18px;box-shadow:var(--shadow);padding:12px 14px 12px 20px;z-index:20}
+  .dock .inner{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .dock .tot{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+  .bar{flex:1;min-width:160px;height:6px;background:#2a2f3d;border-radius:6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .4s}
+  #chapters{font-family:Consolas,monospace;font-size:12.5px;height:130px;margin-top:12px}
+  .toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:var(--raised2);border:1px solid var(--hair2);padding:9px 16px;border-radius:12px;box-shadow:var(--shadow);font-size:13.5px;z-index:50;transition:opacity .3s}
+  @media (max-width:1100px){ main{grid-template-columns:1fr} .cols{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i>♪</i>Karaoke Studio</div>
+  <div class="space"></div>
+  <span class="pill" id="gpuInfo">…</span>
+</header>
+
+<main>
+  <!-- ================= SOL ================= -->
+  <aside>
+    <div class="panel">
+      <div class="ptitle">Şarkı ara</div>
+      <div class="search">
+        <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="q" placeholder="Şarkı ya da sanatçı adı yaz…" autocomplete="off">
+        <div class="spin hidden" id="qSpin"></div>
+      </div>
+      <div class="results" id="results"></div>
+      <div class="hint" id="qHint">İsim yaz, sonuçlardan istediğine tıkla. <span class="tag good">Stüdyo kaydı</span> olanlar sözlerle en iyi eşleşir.</div>
+    </div>
+
+    <div class="panel">
+      <div class="ptitle">Oturum <span class="space"></span><span class="faint" id="listCount" style="text-transform:none;letter-spacing:0"></span></div>
+      <ol id="songList"></ol>
+      <div class="empty hidden" id="listEmpty"><div class="big">🎶</div>Henüz şarkı yok.<br>Yukarıdan arayıp ekle.</div>
+    </div>
+  </aside>
+
+  <!-- ================= SAĞ ================= -->
+  <section>
+    <div class="seg"><button data-tab="song" class="on">Şarkıyı düzenle</button><button data-tab="video">Görünüm</button></div>
+
+    <div id="tab-song">
+      <div class="panel empty" id="noSong"><div class="big">🎤</div>Düzenlemek için soldan bir şarkı seç.</div>
+      <div id="songEditor" class="hidden">
+        <div class="panel">
+          <div class="stage"><canvas id="preview" width="1280" height="720"></canvas><span class="badge" id="stageBadge">Önizleme</span></div>
+          <div class="controls">
+            <button class="play" id="playBtn" title="Çal / durdur (boşluk tuşu)">▶</button>
+            <div class="grow">
+              <div style="font-weight:600" id="nowTitle"></div>
+              <div class="time"><b id="tNow">0:00</b> / <span id="tDur">0:00</span> <span class="faint" id="playerMsg"></span></div>
+            </div>
+            <button class="btn sm" id="playFromStart" title="Kırpılmış başlangıçtan çal">⏮ Baştan</button>
+            <button class="btn sm" id="playToEnd" title="Bitişten 8 sn önce çal">⏭ Bitişi dinle</button>
+          </div>
+          <canvas id="timeline"></canvas>
+          <div class="tl-legend"><span>Kenarlardaki tutamaçları sürükleyerek kırp · tıklayınca oraya gider</span><span id="keepInfo"></span></div>
+        </div>
+
+        <div class="cols">
+          <div class="panel">
+            <div class="ptitle">Kırpma</div>
+            <div class="g2">
+              <div><label class="f">Başlangıç</label>
+                <div class="tfield"><input type="text" id="fTrimStart"><button class="btn sm" id="setStart">Şu an</button></div></div>
+              <div><label class="f">Bitiş</label>
+                <div class="tfield"><input type="text" id="fTrimEnd" placeholder="sonu"><button class="btn sm" id="setEnd">Şu an</button><button class="btn sm ghost" id="clearEnd" title="Kırpmayı kaldır">✕</button></div></div>
+            </div>
+            <div class="g2">
+              <div><label class="f">Şarkı adı</label><input type="text" id="fTitle"></div>
+              <div><label class="f">Sanatçı</label><input type="text" id="fArtist"></div>
+            </div>
+            <details style="margin-top:14px"><summary>Yanlış versiyon mu indi?</summary>
+              <div class="row"><input type="text" class="grow" id="fNewUrl" placeholder="YouTube linki (boşsa isimle yeniden arar)">
+                <button class="btn sm" id="redownload">Değiştir</button></div>
+            </details>
+          </div>
+          <div class="panel">
+            <div class="ptitle">Ses ve zamanlama</div>
+            <label class="f"><span>Vokal seviyesi</span><b id="vocLbl"></b></label>
+            <input type="range" id="fVocal" min="0" max="100" step="1">
+            <div class="scale"><span>Karaoke</span><span>Orijinal</span></div>
+            <div class="check"><input type="checkbox" id="fVocalGlobal"><label for="fVocalGlobal">Genel ayarı kullan</label></div>
+            <div class="warn hidden" id="noStems">⚠ Bu şarkıda vokal ayrılamadı; ayar etkisiz.</div>
+            <label class="f"><span>Söz kaydırma</span><b id="offLbl"></b></label>
+            <input type="range" id="fOffset" min="-8" max="8" step="0.05">
+            <div class="row small" style="margin-top:4px">
+              <button class="btn sm" data-off="-0.25">−0.25</button><button class="btn sm" data-off="0.25">+0.25</button><button class="btn sm ghost" data-off="0">Sıfırla</button>
+              <span class="faint">Sözler erken → +, geç → −</span></div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:18px">
+          <div class="ptitle">Sözler <span class="space"></span><span class="src" id="lyrSource" style="text-transform:none;letter-spacing:0;font-weight:400"></span></div>
+          <div class="warn" id="lyrWarn"></div>
+          <div class="lyr-actions">
+            <button class="btn sm" data-lmode="lrclib">↻ LRCLIB'de tekrar ara</button>
+            <button class="btn sm" id="togglePaste">📋 Doğru metni yapıştır</button>
+            <button class="btn sm" id="alignCurrent">⏱ Metni Whisper ile zamanla</button>
+            <button class="btn sm" data-lmode="whisper">🎧 Whisper kulaktan yazsın</button>
+          </div>
+          <div id="pasteBox" class="hidden" style="margin-bottom:14px">
+            <textarea id="pasteText" rows="8" placeholder="Genius vb. yerden sözleri olduğu gibi yapıştır. [Nakarat] gibi satırlar atlanır."></textarea>
+            <div class="row" style="margin-top:8px"><span class="faint small grow">Whisper sesi dinleyip her satırın ne zaman söylendiğini bulur.</span>
+              <button class="btn primary" id="alignPasted">Zamanla</button></div>
+          </div>
+          <textarea id="lrc" spellcheck="false"></textarea>
+          <div class="row" style="margin-top:10px">
+            <button class="btn sm" id="stampLine" title="İmlecin olduğu satırın zamanını çalan yere ayarlar">⏱ Bu satır = şu an</button>
+            <span class="faint small grow">Satıra tıklayınca şarkı oraya gider · <code>[dk:sn.ss] metin</code></span>
+            <span class="small" id="lrcState"></span>
+            <button class="btn primary" id="saveLrc">Kaydet</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-video" class="hidden">
+      <div class="panel">
+        <div class="ptitle">Arka plan</div>
+        <div class="bgs" id="bgGrid"></div>
+        <input type="file" id="bgFile" accept="image/*,video/*" class="hidden">
+        <div class="g2">
+          <div><label class="f"><span>Karartma</span><b id="darkLbl"></b></label><input type="range" id="sDarken" min="0" max="0.7" step="0.01"></div>
+          <div><label class="f"><span>Bulanıklık</span><b id="blurLbl"></b></label><input type="range" id="sBlur" min="0" max="20" step="0.5"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ptitle">Yazı</div>
+        <div class="stage"><canvas id="stylePreview" width="1280" height="720"></canvas></div>
+        <div class="g3">
+          <div><label class="f">Font</label><select id="sFont"></select>
+            <a href="#" id="fontUpload" class="small" style="color:var(--accent);display:inline-block;margin-top:6px">+ .ttf font yükle</a>
+            <input type="file" id="fontFile" accept=".ttf,.otf" class="hidden"></div>
+          <div><label class="f"><span>Yazı boyutu</span><b id="fsLbl"></b></label><input type="range" id="sFontSize" min="44" max="110" step="1"></div>
+          <div><label class="f">Vurgu rengi</label><select id="sAccent"><option value="uyumlu">Arka planla uyumlu</option><option value="zit">Zıt (daha çok öne çıkar)</option></select></div>
+        </div>
+        <div class="g2">
+          <div><label class="f">Yazı rengi</label><div class="colorrow"><input type="color" id="cText"><button class="btn sm ghost" data-auto="text">Otomatik</button><span class="faint small" id="cTextInfo"></span></div></div>
+          <div><label class="f">Söylenen satır</label><div class="colorrow"><input type="color" id="cHl"><button class="btn sm ghost" data-auto="highlight">Otomatik</button><span class="faint small" id="cHlInfo"></span></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ptitle">Düzen ve ses</div>
+        <div class="g3">
+          <div><label class="f"><span>Ekranda en fazla satır</span><b id="mlLbl"></b></label><input type="range" id="sMaxLines" min="2" max="6" step="1"></div>
+          <div><label class="f"><span>Yeni ekran için sessizlik</span><b id="bgapLbl"></b></label><input type="range" id="sBlockGap" min="1" max="6" step="0.1"></div>
+          <div><label class="f"><span>Şarkılar arası boşluk</span><b id="sgapLbl"></b></label><input type="range" id="sSongGap" min="0" max="10" step="0.5"></div>
+        </div>
+        <div class="g3">
+          <div><label class="f"><span>Genel vokal seviyesi</span><b id="gvocLbl"></b></label><input type="range" id="sVocal" min="0" max="100" step="1">
+            <div class="scale"><span>Karaoke</span><span>Orijinal</span></div></div>
+          <div><label class="f">Çözünürlük</label><select id="sRes"><option value="1080p">1080p</option><option value="720p">720p (daha hızlı)</option></select></div>
+          <div><label class="f">Ekstralar</label>
+            <div class="check"><input type="checkbox" id="sTitles"><label for="sTitles">Şarkı başında isim</label></div>
+            <div class="check"><input type="checkbox" id="sCountdown"><label for="sCountdown">Uzun aradan önce geri sayım</label></div></div>
+        </div>
+        <details style="margin-top:16px"><summary>Gelişmiş</summary>
+          <div class="g3">
+            <div><label class="f">Vokal ayırma</label><select id="sSeparate"><option value="1">Açık (Demucs)</option><option value="0">Kapalı</option></select></div>
+            <div><label class="f">Whisper modeli</label><select id="sWhisper"><option>turbo</option><option>large-v3</option><option>medium</option><option>small</option></select></div>
+            <div><label class="f">Söz dili</label><select id="sLang"><option value="">Otomatik</option><option value="tr">Türkçe</option><option value="en">İngilizce</option></select></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="dock">
+  <div class="inner">
+    <div><div class="tot" id="totalLbl">0:00</div><div class="small muted" id="readyLbl"></div></div>
+    <div class="bar" id="rbarWrap"><i id="rbar"></i></div>
+    <span class="small muted" id="rStage" style="max-width:340px"></span>
+    <button class="btn" id="testBtn">İlk 60 sn'yi dene</button>
+    <button class="btn primary" id="renderBtn">🎬 Videoyu oluştur</button>
+    <button class="btn hidden" id="cancelBtn">İptal</button>
+    <a class="btn hidden" id="openVideo" target="_blank">▶ Videoyu aç</a>
+    <button class="btn ghost hidden" id="openFolder">📁 Klasör</button>
+    <button class="btn ghost hidden" id="chapBtn">YouTube bölümleri</button>
+  </div>
+  <textarea id="chapters" class="hidden" readonly></textarea>
+</div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+let S = null, META = null, selId = null, selRev = -1, blocks = [], lrcDirty = false;
+let bgImg = new Image(), bgVer = 0;
+
+// ------------------------------------------------------------ yardımcılar
+const api = async (url, opt = {}) => {
+  if (opt.json !== undefined) { opt.body = JSON.stringify(opt.json); opt.headers = {"Content-Type": "application/json"}; delete opt.json; }
+  const r = await fetch(url, opt);
+  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m } catch (e) {} throw new Error(m); }
+  return r.json();
+};
+const fmt = t => { if (t == null || isNaN(t)) return "–"; t = Math.max(0, t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = Math.floor(t % 60);
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`; };
+const fmtP = t => { if (t == null || t === "") return ""; const m = Math.floor(t / 60); return `${m}:${(t - m * 60).toFixed(1).padStart(4, "0")}`; };
+const parseT = v => { v = String(v || "").trim().replace(",", "."); if (!v) return null; const p = v.split(":").map(Number);
+  if (p.some(isNaN)) return undefined; return p.reduce((a, b) => a * 60 + b, 0); };
+const lrcTs = t => { t = Math.max(0, t); const m = Math.floor(t / 60); return `[${String(m).padStart(2, "0")}:${(t - m * 60).toFixed(2).padStart(5, "0")}]`; };
+const debounce = (f, ms) => { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => f(...a), ms); }; };
+const song = () => S && S.songs.find(s => s.id === selId);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const BUSY = {queued: 1, downloading: 1, separating: 1, lyrics: 1};
+const fillRange = el => { const p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty("--p", p + "%"); };
+document.addEventListener("input", e => { if (e.target.type === "range") fillRange(e.target); });
+const setRange = (el, v) => { if (document.activeElement !== el) el.value = v; fillRange(el); };
+let toastT; const toast = msg => { const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add("hidden"), 2600); };
+
+// ------------------------------------------------------------ arama
+let qToken = 0;
+const isUrl = s => /^https?:\/\//i.test(s.trim());
+const doSearch = async () => {
+  const q = $("#q").value.trim(), tok = ++qToken;
+  if (q.length < 2) { $("#results").innerHTML = ""; $("#qHint").classList.remove("hidden"); $("#qSpin").classList.add("hidden"); return; }
+  $("#qHint").classList.add("hidden");
+  if (isUrl(q)) { renderResults([{url: q, link: true, yt_title: "Bu linki ekle", artist: "", title: "", tags: []}]); return; }
+  $("#qSpin").classList.remove("hidden");
+  try { const r = await api(`/api/search?q=${encodeURIComponent(q)}`); if (tok === qToken) renderResults(r.results); }
+  catch (e) { if (tok === qToken) $("#results").innerHTML = `<div class="hint" style="color:var(--err)">${esc(e.message)}</div>`; }
+  if (tok === qToken) $("#qSpin").classList.add("hidden");
+};
+let RESULTS = [];
+function renderResults(list) {
+  RESULTS = list; const urls = new Set(S.songs.map(s => s.url));
+  if (!list.length) { $("#results").innerHTML = `<div class="hint">Sonuç bulunamadı.</div>`; return; }
+  $("#results").innerHTML = list.map((r, i) => `<div class="res ${urls.has(r.url) ? "added" : ""}" data-i="${i}">
+    ${r.link ? `<div class="thumb" style="width:96px;height:54px">🔗</div>` : `<img src="${esc(r.thumb)}" loading="lazy" alt="">`}
+    <div style="min-width:0"><div class="t">${esc(r.link ? r.url : r.yt_title)}</div>
+      <div class="s">${r.link ? "YouTube / Spotify linki" : esc(r.channel) + (r.duration ? " · " + fmt(r.duration) : "")}</div>
+      <div>${(r.tags || []).map(t => `<span class="tag ${t === "Stüdyo kaydı" ? "good" : ""}">${esc(t)}</span>`).join("")}</div></div>
+    <button class="addbtn" title="Oturuma ekle">${urls.has(r.url) ? "✓" : "+"}</button></div>`).join("");
+}
+$("#q").addEventListener("input", debounce(doSearch, 450));
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); if (e.key === "Escape") { $("#q").value = ""; doSearch(); } });
+$("#results").addEventListener("click", async e => {
+  const row = e.target.closest(".res"); if (!row || row.classList.contains("added")) return;
+  const r = RESULTS[+row.dataset.i]; row.classList.add("added"); row.querySelector(".addbtn").textContent = "✓";
+  try {
+    const res = r.link ? await api("/api/songs", {method: "POST", json: {text: r.url}}) : await api("/api/songs", {method: "POST", json: {items: [r]}});
+    toast(r.link ? `${res.added} şarkı eklendi` : `Eklendi: ${r.title || r.yt_title}`);
+    await refresh(); if (!selId && res.ids.length) select(res.ids[0]);
+  } catch (err) { row.classList.remove("added"); row.querySelector(".addbtn").textContent = "+"; toast("Eklenemedi: " + err.message); }
+});
+
+// ------------------------------------------------------------ ses oynatıcı (vokal ve enstrüman ayrı kanallarda)
+const P = {
+  ctx: null, bufs: null, nodes: [], gainV: null, gainI: null, playing: false, t0: 0, pos: 0, id: null, dur: 0, loading: false,
+  async load(s) {
+    this.stop(); this.bufs = null; this.id = s.id; this.pos = 0; this.dur = s.duration || 0; this.loading = true;
+    if (!this.ctx) { this.ctx = new AudioContext(); this.gainV = this.ctx.createGain(); this.gainI = this.ctx.createGain();
+      this.gainV.connect(this.ctx.destination); this.gainI.connect(this.ctx.destination); }
+    $("#playerMsg").textContent = "· ses yükleniyor…";
+    const kinds = s.has_stems ? ["vocals", "instrumental"] : ["source"];
+    try {
+      const bufs = await Promise.all(kinds.map(k => fetch(`/audio/${s.id}/${k}`).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b))));
+      if (this.id !== s.id) return;
+      this.bufs = s.has_stems ? {v: bufs[0], i: bufs[1]} : {i: bufs[0]};
+      this.dur = bufs[0].duration; $("#playerMsg").textContent = "";
+    } catch (e) { $("#playerMsg").textContent = "· ses yüklenemedi"; }
+    finally { if (this.id === s.id) this.loading = false; }
+  },
+  setVocal(v) { if (this.gainV) this.gainV.gain.value = v; },
+  play(from) {
+    if (!this.bufs) return; this.stop(); this.ctx.resume();
+    this.pos = Math.max(0, Math.min(from ?? this.pos, this.dur - 0.05));
+    for (const [k, g] of [["v", this.gainV], ["i", this.gainI]]) {
+      if (!this.bufs[k]) continue; const n = this.ctx.createBufferSource(); n.buffer = this.bufs[k]; n.connect(g); n.start(0, this.pos); this.nodes.push(n);
+    }
+    this.t0 = this.ctx.currentTime - this.pos; this.playing = true; $("#playBtn").textContent = "❚❚"; loop();
+  },
+  stop() { for (const n of this.nodes) { try { n.stop() } catch (e) {} } this.nodes = [];
+    if (this.playing) this.pos = this.time(); this.playing = false; $("#playBtn").textContent = "▶"; },
+  time() { return this.playing ? Math.min(this.ctx.currentTime - this.t0, this.dur) : this.pos; },
+  seek(t) { if (this.playing) this.play(t); else { this.pos = t; drawAll(); } },
+};
+function loop() {
+  if (!P.playing) return;
+  if (P.time() >= P.dur - 0.05) { P.stop(); P.pos = 0; }
+  drawAll(); requestAnimationFrame(loop);
+}
+function drawAll() { drawPreview(); drawTimeline(); updateTime(); }
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && selId) { e.preventDefault(); P.playing ? P.stop() : P.play(); }
+});
+
+// ------------------------------------------------------------ önizleme çizimi (videodakiyle aynı mantık)
+function fontSpec(scale) {
+  const st = S.settings; const fam = (st.font || "Segoe UI Black").replace(/ \(.*\)$/, "");
+  const bold = !/Black|Impact|Semibold/.test(fam);
+  return {css: `${bold ? "bold " : ""}${Math.round(st.font_size * scale)}px "${fam}", "Segoe UI", sans-serif`, size: st.font_size * scale};
+}
+function hexA(hex, a) { const n = parseInt((hex || "#000000").slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
+function wrap(ctx, text, maxW) {
+  const words = text.split(/\s+/), out = []; let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; }
+  if (cur) out.push(cur); return out;
+}
+function drawScene(cv, lines, curIdx, extra = {}) {
+  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, sc = W / 1920, col = S.colors;
+  ctx.clearRect(0, 0, W, H);
+  if (bgImg.complete && bgImg.naturalWidth) { const r = Math.max(W / bgImg.naturalWidth, H / bgImg.naturalHeight);
+    const w = bgImg.naturalWidth * r, h = bgImg.naturalHeight * r; ctx.drawImage(bgImg, (W - w) / 2, (H - h) / 2, w, h); }
+  const f = fontSpec(sc); ctx.font = f.css; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  const rows = []; lines.forEach((l, i) => wrap(ctx, l, W - 300 * sc).forEach(r => rows.push([r, i])));
+  const lh = f.size * 1.22, y0 = H / 2 - (rows.length - 1) * lh / 2;
+  rows.forEach(([txt, i], k) => {
+    const y = y0 + k * lh, cur = i === curIdx, past = curIdx >= 0 && i < curIdx;
+    const a = cur ? 1 : past ? 0.34 : 0.69;
+    ctx.lineWidth = Math.max(2, Math.floor(S.settings.font_size / 22)) * 2 * sc;
+    ctx.strokeStyle = hexA(col.outline, cur ? 0.94 : past ? 0.15 : 0.5);
+    ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowOffsetY = 2 * sc;
+    ctx.strokeText(txt, W / 2, y); ctx.shadowColor = "transparent";
+    ctx.fillStyle = hexA(cur ? col.highlight : col.text, a); ctx.fillText(txt, W / 2, y);
+  });
+  if (extra.dots) { ctx.font = `${Math.round(S.settings.font_size * 0.7 * sc)}px sans-serif`; ctx.fillStyle = col.highlight;
+    ctx.fillText(extra.dots, W / 2, H / 2 - S.settings.font_size * 1.4 * sc); }
+  if (extra.title) { ctx.font = `${Math.round(S.settings.font_size * 0.5 * sc)}px "Segoe UI", sans-serif`; ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic"; ctx.fillStyle = col.text; ctx.lineWidth = 3 * sc; ctx.strokeStyle = hexA(col.outline, .6);
+    ctx.strokeText(extra.title, 80 * sc, H - 70 * sc); ctx.fillText(extra.title, 80 * sc, H - 70 * sc); }
+  if (extra.cut) { ctx.fillStyle = "rgba(10,12,18,.62)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#cfd5e4"; ctx.font = `${Math.round(22 * W / 1280)}px Segoe UI`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("✂  Kırpılan bölüm — videoda yer almaz", W / 2, H / 2); }
+}
+function drawPreview() {
+  const s = song(); if (!s || !S) return; const t = P.time();
+  let lines = [], cur = -1, extra = {};
+  const bi = blocks.findIndex(b => t >= b.show_start && t < b.show_end);
+  if (bi >= 0) { const b = blocks[bi]; lines = b.lines.map(l => l.text); b.lines.forEach((l, i) => { if (t >= l.start) cur = i; }); }
+  else {
+    const ni = blocks.findIndex(b => b.show_start > t);
+    if (S.settings.countdown && ni >= 0) { const t0 = blocks[ni].lines[0].start; const prevEnd = ni > 0 ? blocks[ni - 1].show_end : (s.trim_start || 0);
+      if (t0 - prevEnd >= 6 && t >= t0 - 3) extra.dots = ["●", "● ●", "● ● ●"][Math.min(2, Math.max(0, Math.ceil(t0 - t) - 1))]; }
+  }
+  const ts = s.trim_start || 0, te = s.trim_end ?? (P.dur || s.duration);
+  if (S.settings.title_cards && t >= ts + 0.4 && t < ts + 6) extra.title = [s.artist, s.title].filter(Boolean).join(" — ");
+  extra.cut = t < ts || t > te;
+  drawScene($("#preview"), lines, cur, extra);
+}
+function drawStylePreview() {
+  if (!S) return; drawScene($("#stylePreview"), ["Bu satır az önce söylendi", "Şu an söylenen satır burada", "Sıradaki satır da böyle görünür"], 1,
+    {title: S.settings.title_cards ? "Sanatçı — Şarkı adı" : ""});
+}
+function loadBg() { const im = new Image(); im.onload = () => { bgImg = im; drawPreview(); drawStylePreview(); }; im.src = `/api/bg/preview?v=${++bgVer}`; }
+
+// ------------------------------------------------------------ dalga formlu zaman çizelgesi
+const TL = {peaks: null, id: null, drag: null};
+async function loadPeaks(s) {
+  TL.peaks = null; TL.id = s.id; drawTimeline();
+  try { const r = await api(`/api/songs/${s.id}/peaks`); if (TL.id === s.id) { TL.peaks = r.peaks; drawTimeline(); } } catch (e) {}
+}
+function tlDur() { const s = song(); return P.dur || (s && s.duration) || 1; }
+function drawTimeline() {
+  const cv = $("#timeline"), s = song(); if (!s || cv.offsetParent === null) return;
+  const dpr = window.devicePixelRatio || 1, W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"), d = tlDur(), X = t => t / d * W;
+  const ts = s.trim_start || 0, te = s.trim_end ?? d;
+  ctx.clearRect(0, 0, W, H);
+  // seçili bölge
+  ctx.fillStyle = "rgba(147,173,255,.08)"; ctx.fillRect(X(ts), 0, X(te) - X(ts), H);
+  // dalga formu
+  const pk = TL.peaks, mid = H * 0.46, amp = H * 0.38;
+  if (pk) {
+    const n = pk.length, bw = Math.max(1, W / n);
+    for (let i = 0; i < n; i++) {
+      const t = i / n * d, x = i / n * W, h = Math.max(1 * dpr, pk[i] * amp);
+      ctx.fillStyle = t >= ts && t <= te ? "rgba(160,182,255,.85)" : "rgba(120,128,150,.28)";
+      ctx.fillRect(x, mid - h, Math.max(1, bw - 0.6 * dpr), h * 2);
+    }
+  } else { ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(0, mid - 1, W, 2); }
+  // söz satırlarının başlangıç işaretleri
+  ctx.fillStyle = "rgba(185,163,255,.7)";
+  for (const b of blocks) for (const l of b.lines) ctx.fillRect(X(l.start), H - 7 * dpr, 2 * dpr, 5 * dpr);
+  // tutamaçlar
+  for (const [t, side] of [[ts, 1], [te, -1]]) {
+    const x = X(t); ctx.fillStyle = "#e9ecf6"; ctx.fillRect(x - (side > 0 ? 0 : 3 * dpr), 0, 3 * dpr, H);
+    ctx.beginPath(); ctx.roundRect(x - 6 * dpr + side * 4 * dpr, H / 2 - 14 * dpr, 12 * dpr, 28 * dpr, 4 * dpr); ctx.fill();
+    ctx.fillStyle = "#6b7390"; for (const dy of [-5, 0, 5]) ctx.fillRect(x - 3 * dpr + side * 4 * dpr, H / 2 + dy * dpr - 0.5 * dpr, 6 * dpr, 1 * dpr);
+  }
+  // oynatma imleci
+  const px = X(P.time()); ctx.fillStyle = "#ffffff"; ctx.fillRect(px - 1 * dpr, 0, 2 * dpr, H);
+  ctx.beginPath(); ctx.arc(px, 4 * dpr, 4 * dpr, 0, 7); ctx.fill();
+  const keep = te - ts; $("#keepInfo").textContent = `Videoya girecek: ${fmt(keep)}` + (s.trim_end != null || ts > 0 ? ` (orijinal ${fmt(d)})` : "");
+}
+(() => {
+  const cv = $("#timeline");
+  const tAt = e => { const r = cv.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * tlDur(); };
+  cv.addEventListener("pointerdown", e => {
+    const s = song(); if (!s) return; const r = cv.getBoundingClientRect(), d = tlDur(), px = e.clientX - r.left;
+    const xs = (s.trim_start || 0) / d * r.width, xe = (s.trim_end ?? d) / d * r.width;
+    TL.drag = Math.abs(px - xs) < 12 ? "start" : Math.abs(px - xe) < 12 ? "end" : "seek";
+    cv.setPointerCapture(e.pointerId); move(e);
+  });
+  const move = e => {
+    const s = song(); if (!TL.drag || !s) return; const t = tAt(e), d = tlDur();
+    if (TL.drag === "start") s.trim_start = Math.min(t, (s.trim_end ?? d) - 1);
+    else if (TL.drag === "end") { s.trim_end = Math.max(t, (s.trim_start || 0) + 1); if (s.trim_end > d - 0.1) s.trim_end = null; }
+    else { P.seek(t); }
+    drawAll(); fillTrimFields();
+  };
+  cv.addEventListener("pointermove", e => {
+    if (TL.drag) return move(e);
+    const s = song(); if (!s) return; const r = cv.getBoundingClientRect(), d = tlDur(), px = e.clientX - r.left;
+    const near = Math.abs(px - (s.trim_start || 0) / d * r.width) < 12 || Math.abs(px - (s.trim_end ?? d) / d * r.width) < 12;
+    cv.style.cursor = near ? "ew-resize" : "pointer";
+  });
+  cv.addEventListener("pointerup", async () => {
+    const s = song(), kind = TL.drag; TL.drag = null; if (!s) return;
+    if (kind === "start") { await patch({trim_start: +(s.trim_start || 0).toFixed(2)}); P.seek(s.trim_start); renderList(); }
+    if (kind === "end") { await patch({trim_end: s.trim_end == null ? null : +s.trim_end.toFixed(2)}); if (s.trim_end != null) P.seek(Math.max(0, s.trim_end - 3)); renderList(); }
+  });
+  window.addEventListener("resize", drawTimeline);
+})();
+function updateTime() { $("#tNow").textContent = fmtP(P.time()); $("#tDur").textContent = fmt(tlDur()); }
+function fillTrimFields() { const s = song(); if (!s) return;
+  if (document.activeElement !== $("#fTrimStart")) $("#fTrimStart").value = fmtP(s.trim_start || 0);
+  if (document.activeElement !== $("#fTrimEnd")) $("#fTrimEnd").value = s.trim_end == null ? "" : fmtP(s.trim_end); }
+
+// ------------------------------------------------------------ oturum listesi
+function renderList() {
+  const ol = $("#songList");
+  $("#listCount").textContent = S.songs.length ? `${S.songs.length} şarkı` : "";
+  $("#listEmpty").classList.toggle("hidden", S.songs.length > 0);
+  ol.innerHTML = S.songs.map((s, i) => {
+    const cls = s.status === "ready" ? "ready" : s.status === "error" ? "error" : "busy";
+    const dur = s.duration ? fmt((s.trim_end ?? s.duration) - (s.trim_start || 0)) : "";
+    const name = s.title || s.query || "…";
+    const stTxt = s.status === "ready" ? (s.lyrics && s.lyrics.length ? "✓ Hazır" : "⚠ Söz yok") : s.status === "error" ? "Hata" : s.step;
+    return `<li draggable="true" data-id="${s.id}" class="${s.id === selId ? "sel" : ""}">
+      <span class="grip" title="Sürükle">⋮⋮</span>
+      ${s.thumb ? `<img class="thumb" src="${esc(s.thumb)}" alt="" loading="lazy">` : `<div class="thumb">♪</div>`}
+      <div class="meta"><b>${i + 1}. ${esc(name)}</b><small>${esc(s.artist || "")}${dur ? " · " + dur : ""}</small></div>
+      <span class="st ${cls}" title="${esc(s.error)}">${esc(stTxt)}</span>
+      <button class="del" data-del="${s.id}" title="Sil">✕</button></li>`;
+  }).join("");
+}
+$("#songList").addEventListener("click", async e => {
+  const del = e.target.closest("[data-del]");
+  if (del) { e.stopPropagation(); if (!confirm("Bu şarkı oturumdan silinsin mi?")) return;
+    await api(`/api/songs/${del.dataset.del}`, {method: "DELETE"}); if (selId === del.dataset.del) select(null); refresh(); return; }
+  const li = e.target.closest("li"); if (li && li.dataset.id !== selId) select(li.dataset.id);
+});
+let dragId = null;
+$("#songList").addEventListener("dragstart", e => { dragId = e.target.closest("li")?.dataset.id; });
+$("#songList").addEventListener("dragover", e => { e.preventDefault(); $$("#songList li").forEach(l => l.classList.remove("drag-over")); e.target.closest("li")?.classList.add("drag-over"); });
+$("#songList").addEventListener("drop", async e => {
+  e.preventDefault(); $$("#songList li").forEach(l => l.classList.remove("drag-over"));
+  const tgt = e.target.closest("li")?.dataset.id; if (!dragId || !tgt || dragId === tgt) return;
+  const ids = S.songs.map(s => s.id).filter(i => i !== dragId); ids.splice(ids.indexOf(tgt), 0, dragId);
+  S.songs.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); renderList();
+  await api("/api/order", {method: "POST", json: {ids}}); refresh();
+});
+
+// ------------------------------------------------------------ şarkı editörü
+async function select(id) {
+  P.stop(); selId = id; selRev = -1; lrcDirty = false; blocks = [];
+  $("#noSong").classList.toggle("hidden", !!id); $("#songEditor").classList.toggle("hidden", !id);
+  showTab("song"); renderList(); if (!id) return;
+  const s = song(); fillEditor(true);
+  if (s.status === "ready") { loadPeaks(s); if (!P.loading) await P.load(s); }
+  else { P.bufs = null; P.id = s.id; P.dur = 0; TL.peaks = null; $("#playerMsg").textContent = "· şarkı hazırlanıyor…"; }
+  drawAll();
+}
+async function loadBlocks() {
+  if (!selId) return; const r = await api(`/api/songs/${selId}/blocks`); blocks = r.blocks;
+  if (!lrcDirty) { $("#lrc").value = r.lrc; $("#lrcState").textContent = ""; }
+  drawAll();
+}
+const setIfIdle = (el, v) => { if (document.activeElement !== el) el.value = v; };
+function fillEditor(force) {
+  const s = song(); if (!s) return;
+  if (!force && s.rev === selRev) return;
+  const lyrKey = JSON.stringify(s.lyrics) + "|" + s.lyrics_offset;
+  const lyrChanged = force || lyrKey !== fillEditor._k; fillEditor._k = lyrKey;
+  selRev = s.rev;
+  $("#nowTitle").textContent = [s.artist, s.title].filter(Boolean).join(" — ") || "…";
+  setIfIdle($("#fTitle"), s.title || ""); setIfIdle($("#fArtist"), s.artist || ""); fillTrimFields();
+  const gv = S.settings.vocal, useG = s.vocal == null, v = useG ? gv : s.vocal;
+  $("#fVocalGlobal").checked = useG; setRange($("#fVocal"), Math.round(v * 100));
+  $("#vocLbl").textContent = `%${Math.round(v * 100)}`; P.setVocal(v);
+  $("#noStems").classList.toggle("hidden", s.has_stems || s.status !== "ready");
+  setRange($("#fOffset"), s.lyrics_offset || 0); $("#offLbl").textContent = `${(s.lyrics_offset || 0) >= 0 ? "+" : ""}${(s.lyrics_offset || 0).toFixed(2)} sn`;
+  $("#lyrSource").textContent = s.status === "lyrics" ? "⏳ " + s.step : (s.lyrics_source ? "Kaynak: " + s.lyrics_source : "");
+  $("#lyrWarn").textContent = s.error ? "⚠ " + s.error : (s.lyrics_warning ? "⚠ " + s.lyrics_warning : "");
+  $("#stageBadge").textContent = s.status === "ready" ? "Önizleme" : "⏳ " + s.step;
+  if (lyrChanged) loadBlocks();
+  if (s.status === "ready" && (P.id !== s.id || !P.bufs) && !P.loading) { loadPeaks(s); P.load(s).then(drawAll); }
+  drawAll();
+}
+const patch = async obj => { const s = song(); if (!s) return; Object.assign(s, obj); const r = await api(`/api/songs/${s.id}`, {method: "PATCH", json: obj}); if (r) s.rev = selRev = r.rev; };
+$("#fTitle").onchange = e => patch({title: e.target.value}).then(renderList);
+$("#fArtist").onchange = e => patch({artist: e.target.value}).then(renderList);
+$("#fTrimStart").onchange = e => { const v = parseT(e.target.value); if (v !== undefined) patch({trim_start: v || 0}).then(() => { drawAll(); renderList(); }); };
+$("#fTrimEnd").onchange = e => { const v = parseT(e.target.value); if (v !== undefined) patch({trim_end: v}).then(() => { drawAll(); renderList(); }); };
+$("#setStart").onclick = () => { const t = +P.time().toFixed(2); patch({trim_start: t}).then(() => { fillTrimFields(); drawAll(); renderList(); }); };
+$("#setEnd").onclick = () => { const t = +P.time().toFixed(2); patch({trim_end: t}).then(() => { fillTrimFields(); drawAll(); renderList(); }); };
+$("#clearEnd").onclick = () => patch({trim_end: null}).then(() => { fillTrimFields(); drawAll(); renderList(); });
+$("#playFromStart").onclick = () => P.play(song()?.trim_start || 0);
+$("#playToEnd").onclick = () => { const s = song(); P.play(Math.max(0, (s.trim_end ?? P.dur) - 8)); };
+$("#playBtn").onclick = () => P.playing ? P.stop() : P.play();
+const saveVocal = debounce(v => patch({vocal: v}), 300);
+$("#fVocal").oninput = e => { const v = e.target.value / 100; $("#fVocalGlobal").checked = false; $("#vocLbl").textContent = `%${e.target.value}`; P.setVocal(v); saveVocal(v); };
+$("#fVocalGlobal").onchange = e => { patch({vocal: e.target.checked ? null : S.settings.vocal}).then(() => fillEditor(true)); };
+const saveOffset = debounce(v => patch({lyrics_offset: v}).then(loadBlocks), 250);
+$("#fOffset").oninput = e => { const v = +e.target.value; $("#offLbl").textContent = `${v >= 0 ? "+" : ""}${v.toFixed(2)} sn`; saveOffset(v); };
+$$("[data-off]").forEach(b => b.onclick = () => { const s = song(); const d = +b.dataset.off; const v = d === 0 ? 0 : +((s.lyrics_offset || 0) + d).toFixed(2);
+  setRange($("#fOffset"), v); $("#offLbl").textContent = `${v >= 0 ? "+" : ""}${v.toFixed(2)} sn`; patch({lyrics_offset: v}).then(loadBlocks); });
+$("#redownload").onclick = async () => { if (!confirm("Ses tekrar indirilecek; kırpma ve söz ayarları sıfırlanacak. Devam?")) return;
+  P.stop(); P.bufs = null; await api(`/api/songs/${selId}/redownload`, {method: "POST", json: {url: $("#fNewUrl").value}}); $("#fNewUrl").value = ""; refresh(); };
+
+// sözler
+$$("[data-lmode]").forEach(b => b.onclick = async () => {
+  if (b.dataset.lmode === "whisper" && !confirm("Mevcut sözler Whisper'ın duyduklarıyla değiştirilecek. Devam?")) return;
+  await api(`/api/songs/${selId}/lyrics`, {method: "POST", json: {mode: b.dataset.lmode}}); lrcDirty = false; toast("Sözler hazırlanıyor…"); refresh(); });
+$("#alignCurrent").onclick = async () => { await api(`/api/songs/${selId}/lyrics`, {method: "POST", json: {mode: "align", text: ""}}); lrcDirty = false; toast("Whisper zamanlıyor…"); refresh(); };
+$("#togglePaste").onclick = () => { $("#pasteBox").classList.toggle("hidden"); $("#pasteText").focus(); };
+$("#alignPasted").onclick = async () => { const text = $("#pasteText").value; if (!text.trim()) return;
+  await api(`/api/songs/${selId}/lyrics`, {method: "POST", json: {mode: "align", text}}); $("#pasteText").value = ""; $("#pasteBox").classList.add("hidden"); lrcDirty = false; toast("Whisper zamanlıyor…"); refresh(); };
+const markDirty = () => { lrcDirty = true; $("#lrcState").innerHTML = `<span style="color:var(--warn)">● kaydedilmedi</span>`; };
+$("#lrc").oninput = markDirty;
+const caretLine = () => { const ta = $("#lrc"); return ta.value.slice(0, ta.selectionStart).split("\n").length - 1; };
+$("#lrc").onclick = () => { const line = $("#lrc").value.split("\n")[caretLine()] || ""; const m = line.match(/\[(\d+):(\d+(?:\.\d+)?)\]/);
+  if (m) P.seek(Math.max(0, +m[1] * 60 + +m[2] + (song()?.lyrics_offset || 0) - 0.3)); };
+$("#stampLine").onclick = () => { const ta = $("#lrc"); const rows = ta.value.split("\n"); const i = caretLine();
+  const t = P.time() - (song()?.lyrics_offset || 0); rows[i] = lrcTs(t) + " " + (rows[i] || "").replace(/^\s*(\[[^\]]*\]\s*)+/, "");
+  ta.value = rows.join("\n"); markDirty();
+  const pos = rows.slice(0, i + 1).join("\n").length + 1; ta.focus(); ta.setSelectionRange(pos, pos); };
+$("#saveLrc").onclick = async () => { const s = await api(`/api/songs/${selId}`, {method: "PATCH", json: {lrc: $("#lrc").value}});
+  lrcDirty = false; Object.assign(song(), s); selRev = s.rev; await loadBlocks(); $("#lrcState").innerHTML = `<span style="color:var(--ok)">✓ kaydedildi</span>`; };
+
+// ------------------------------------------------------------ görünüm ayarları
+let pendingS = {};
+const flushS = debounce(async () => {
+  const obj = pendingS; pendingS = {};
+  const r = await api("/api/settings", {method: "POST", json: obj}); S.settings = {...r.settings, ...pendingS}; S.colors = r.colors;
+  if ("background" in obj || "darken" in obj || "blur" in obj) loadBg();
+  fillSettings(); drawPreview(); drawStylePreview();
+  if ("max_lines" in obj || "block_gap" in obj) loadBlocks();
+}, 250);
+const queueS = (k, v) => { pendingS[k] = v; S.settings[k] = v; flushS(); fillLabels(); drawStylePreview(); drawPreview(); };
+function renderBgs() {
+  const cur = S.settings.background;
+  $("#bgGrid").innerHTML = META.backgrounds.map(b => `<div class="bg ${b.id === cur ? "sel" : ""}" data-bg="${esc(b.id)}">
+     <img loading="lazy" src="/api/bg/thumb?id=${encodeURIComponent(b.id)}" alt=""><span>${b.kind === "video" ? "🎞 " : ""}${esc(b.name)}</span>
+     ${b.id.startsWith("upload:") ? `<button class="del" data-bgdel="${esc(b.id)}">✕</button>` : ""}</div>`).join("")
+    + `<div class="bg up" id="bgUp">＋<br>Görsel / video yükle</div>`;
+}
+$("#bgGrid").addEventListener("click", async e => {
+  const d = e.target.closest("[data-bgdel]");
+  if (d) { e.stopPropagation(); if (!confirm("Bu arka plan silinsin mi?")) return; await api(`/api/bg?id=${encodeURIComponent(d.dataset.bgdel)}`, {method: "DELETE"});
+    META = await api("/api/meta"); await refresh(); renderBgs(); loadBg(); return; }
+  if (e.target.closest("#bgUp")) { $("#bgFile").click(); return; }
+  const b = e.target.closest("[data-bg]"); if (b) { queueS("background", b.dataset.bg); renderBgs(); }
+});
+$("#bgFile").onchange = async e => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append("file", f);
+  $("#bgUp").textContent = "Yükleniyor…"; try { await api("/api/bg/upload", {method: "POST", body: fd}); } catch (err) { toast(err.message); }
+  META = await api("/api/meta"); await refresh(); renderBgs(); loadBg(); fillSettings(); e.target.value = ""; };
+$("#fontUpload").onclick = e => { e.preventDefault(); $("#fontFile").click(); };
+$("#fontFile").onchange = async e => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append("file", f);
+  const r = await api("/api/fonts/upload", {method: "POST", body: fd}); META.fonts = r.fonts; fillSettings(); toast("Font eklendi"); };
+
+function fillLabels() { const st = S.settings;
+  $("#darkLbl").textContent = `%${Math.round(st.darken * 100)}`; $("#blurLbl").textContent = st.blur; $("#fsLbl").textContent = st.font_size;
+  $("#mlLbl").textContent = st.max_lines; $("#bgapLbl").textContent = `${(+st.block_gap).toFixed(1)} sn`;
+  $("#sgapLbl").textContent = `${st.song_gap} sn`; $("#gvocLbl").textContent = `%${Math.round(st.vocal * 100)}`; }
+function fillSettings() {
+  const st = S.settings;
+  $("#sFont").innerHTML = META.fonts.map(f => `<option ${f === st.font ? "selected" : ""}>${esc(f)}</option>`).join("");
+  for (const [el, v] of [["#sDarken", st.darken], ["#sBlur", st.blur], ["#sFontSize", st.font_size], ["#sMaxLines", st.max_lines],
+    ["#sBlockGap", st.block_gap], ["#sSongGap", st.song_gap], ["#sVocal", Math.round(st.vocal * 100)]]) setRange($(el), v);
+  fillLabels();
+  $("#sAccent").value = st.accent_mode; $("#sRes").value = st.resolution; $("#sTitles").checked = st.title_cards; $("#sCountdown").checked = st.countdown;
+  $("#sSeparate").value = st.separate ? "1" : "0"; $("#sWhisper").value = st.whisper_model; $("#sLang").value = st.whisper_language;
+  const ov = st.colors_override || {};
+  setIfIdle($("#cText"), S.colors.text); setIfIdle($("#cHl"), S.colors.highlight);
+  $("#cTextInfo").textContent = ov.text ? "elle seçildi" : ""; $("#cHlInfo").textContent = ov.highlight ? "elle seçildi" : "";
+}
+const bindRange = (sel, key, conv = Number) => $(sel).addEventListener("input", e => queueS(key, conv(e.target.value)));
+bindRange("#sDarken", "darken"); bindRange("#sBlur", "blur"); bindRange("#sFontSize", "font_size"); bindRange("#sMaxLines", "max_lines");
+bindRange("#sBlockGap", "block_gap"); bindRange("#sSongGap", "song_gap"); bindRange("#sVocal", "vocal", v => v / 100);
+$("#sVocal").addEventListener("input", () => { const s = song(); if (s && s.vocal == null) fillEditor(true); });
+$("#sFont").onchange = e => queueS("font", e.target.value);
+$("#sAccent").onchange = e => queueS("accent_mode", e.target.value);
+$("#sRes").onchange = e => queueS("resolution", e.target.value);
+$("#sTitles").onchange = e => queueS("title_cards", e.target.checked);
+$("#sCountdown").onchange = e => queueS("countdown", e.target.checked);
+$("#sSeparate").onchange = e => queueS("separate", e.target.value === "1");
+$("#sWhisper").onchange = e => queueS("whisper_model", e.target.value);
+$("#sLang").onchange = e => queueS("whisper_language", e.target.value);
+const setColor = (k, v) => { const ov = {...(S.settings.colors_override || {})}; if (v) ov[k] = v; else delete ov[k];
+  S.colors[k] = v || (S.colors_auto || {})[k] || S.colors[k]; queueS("colors_override", ov); };
+$("#cText").oninput = e => setColor("text", e.target.value);
+$("#cHl").oninput = e => setColor("highlight", e.target.value);
+$$("[data-auto]").forEach(b => b.onclick = () => setColor(b.dataset.auto, null));
+
+// ------------------------------------------------------------ sekmeler
+function showTab(name) { $$(".seg button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  $("#tab-song").classList.toggle("hidden", name !== "song"); $("#tab-video").classList.toggle("hidden", name !== "video");
+  if (name === "video") { P.stop(); drawStylePreview(); } else drawAll(); }
+$$(".seg button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+// ------------------------------------------------------------ video oluşturma
+function renderBar() {
+  const R = S.render, ready = S.songs.filter(s => s.status === "ready").length, busy = S.songs.filter(s => BUSY[s.status]).length;
+  $("#totalLbl").textContent = fmt(S.total);
+  $("#readyLbl").textContent = `${ready} şarkı hazır` + (busy ? ` · ${busy} işleniyor` : "");
+  const run = R.status === "running";
+  $("#rbar").style.width = `${Math.round((R.progress || 0) * 100)}%`;
+  $("#rStage").textContent = run ? `${R.stage} · %${Math.round(R.progress * 100)}` : (R.status === "error" ? "Hata: " + R.message : R.status === "done" ? "✓ " + R.message : (busy ? "İşlenmeyi bekleyen şarkılar videoya girmez" : ""));
+  $("#rStage").style.color = R.status === "error" ? "var(--err)" : "";
+  $("#testBtn").disabled = $("#renderBtn").disabled = run || !ready;
+  $("#cancelBtn").classList.toggle("hidden", !run);
+  const done = R.status === "done" && R.output;
+  $("#openVideo").classList.toggle("hidden", !done); if (done) $("#openVideo").href = `/output/${encodeURIComponent(R.output)}`;
+  $("#openFolder").classList.toggle("hidden", !done); $("#chapBtn").classList.toggle("hidden", !done || !R.chapters);
+  if (done) $("#chapters").value = R.chapters;
+}
+$("#renderBtn").onclick = () => api("/api/render", {method: "POST", json: {test: false}}).then(refresh).catch(e => toast(e.message));
+$("#testBtn").onclick = () => api("/api/render", {method: "POST", json: {test: true}}).then(refresh).catch(e => toast(e.message));
+$("#cancelBtn").onclick = () => api("/api/render/cancel", {method: "POST"});
+$("#openFolder").onclick = () => api("/api/open_output", {method: "POST"});
+$("#chapBtn").onclick = () => $("#chapters").classList.toggle("hidden");
+
+// ------------------------------------------------------------ yenileme döngüsü
+async function refresh() {
+  try { S = await api("/api/state"); } catch (e) { $("#rStage").textContent = "Sunucuya ulaşılamıyor — 2-Baslat.bat açık mı?"; return; }
+  renderList(); renderBar();
+  if (selId && !song()) select(null);
+  if (selId) fillEditor(false);
+}
+async function boot() {
+  META = await api("/api/meta"); await refresh();
+  const gpuOk = META.gpu && !/bulunamad|yüklenemedi/.test(META.gpu);
+  $("#gpuInfo").textContent = META.gpu + (META.nvenc ? " · NVENC" : ""); $("#gpuInfo").classList.toggle("ok", gpuOk);
+  fillSettings(); renderBgs(); loadBg();
+  if (S.songs.length) select(S.songs[0].id);
+  (async function poll() {
+    const busy = S && (S.render.status === "running" || S.songs.some(s => BUSY[s.status]) || S.queue);
+    await new Promise(r => setTimeout(r, busy ? 1200 : 4000)); await refresh(); poll();
+  })();
+}
+boot();
+</script>
+</body>
+</html>

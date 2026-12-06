@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoke Studio — uzun karaoke oturumları için video hazırlayıcı</title>
+<meta name="description" content="Şarkıyı ara, kırp, vokali istediğin kadar kıs. Sözler otomatik bulunur ve zamanlanır; tüm oturum tek bir videoda toplanır. Ücretsiz ve açık kaynak.">
+<meta property="og:title" content="Karaoke Studio">
+<meta property="og:description" content="Uzun karaoke oturumları için şarkı seç, kırp, vokali ayarla — hepsini tek videoda topla.">
+<meta property="og:image" content="img/editor.webp">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎤</text></svg>">
+<style>
+  :root{--bg:#0f1117;--panel:#161922;--raised:#1d212c;--hair:rgba(255,255,255,.07);--hair2:rgba(255,255,255,.12);
+    --text:#e9ebf1;--muted:#8f97aa;--faint:#5f667a;--accent:#93adff;--accent2:#b9a3ff;--ok:#86d3a3}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:radial-gradient(1100px 620px at 80% -8%,#1d2338 0%,transparent 60%),radial-gradient(900px 500px at -10% 30%,#1a1730 0%,transparent 60%),var(--bg);
+    color:var(--text);font:16px/1.65 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  nav{display:flex;align-items:center;gap:14px;padding:20px 0}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;text-decoration:none}
+  .logo i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-style:normal;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#121521}
+  nav .sp{flex:1}
+  nav a.l{color:var(--muted);text-decoration:none;font-size:14.5px} nav a.l:hover{color:var(--text)}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:600;border:1px solid var(--hair2);background:var(--raised);transition:filter .15s,background .15s}
+  .btn:hover{background:#252a38}
+  .btn.p{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#141726;border:none}
+  .btn.p:hover{filter:brightness(1.07)}
+  .btn.sm{padding:8px 14px;font-size:14px;border-radius:10px}
+  header.hero{text-align:center;padding:70px 0 40px}
+  .eyebrow{display:inline-block;font-size:13px;color:var(--muted);border:1px solid var(--hair);border-radius:30px;padding:5px 14px;margin-bottom:22px;background:rgba(255,255,255,.02)}
+  h1{font-size:clamp(36px,5.4vw,60px);line-height:1.1;margin:0 0 18px;letter-spacing:-.8px;font-weight:700}
+  h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{font-size:clamp(17px,2vw,19.5px);color:var(--muted);max-width:680px;margin:0 auto 30px}
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .meta{margin-top:18px;font-size:13.5px;color:var(--faint)}
+  .shot{margin:50px auto 0;border-radius:18px;overflow:hidden;border:1px solid var(--hair2);box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.3)}
+  .shot img{display:block;width:100%;height:auto}
+  section{padding:80px 0 10px}
+  h2{font-size:clamp(26px,3.2vw,34px);margin:0 0 10px;letter-spacing:-.4px}
+  .sub{color:var(--muted);margin:0 0 36px;max-width:640px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:var(--panel);border:1px solid var(--hair);border-radius:16px;padding:22px}
+  .card .ic{font-size:22px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--raised);margin-bottom:14px}
+  .card h3{margin:0 0 6px;font-size:16.5px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  .steps{counter-reset:s;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .step{position:relative;padding:22px;border-radius:16px;background:var(--panel);border:1px solid var(--hair)}
+  .step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#141726;font-weight:700;font-size:14px;margin-bottom:12px}
+  .step h3{margin:0 0 6px;font-size:16px} .step p{margin:0;color:var(--muted);font-size:14.5px}
+  .gallery{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .gallery figure{margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--hair2);background:var(--panel)}
+  .gallery figure.wide{grid-column:1/-1}
+  .gallery img{display:block;width:100%;height:auto}
+  .gallery figcaption{padding:12px 16px;font-size:14px;color:var(--muted)}
+  .install{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+  ol.inst{margin:0;padding-left:20px} ol.inst li{margin:0 0 12px;color:var(--muted)} ol.inst b{color:var(--text)}
+  code{background:var(--raised);border:1px solid var(--hair);padding:1px 7px;border-radius:6px;font-size:13.5px;font-family:"Cascadia Mono",Consolas,monospace;color:var(--text)}
+  ul.req{list-style:none;margin:0;padding:0} ul.req li{padding:9px 0;border-bottom:1px solid var(--hair);color:var(--muted);display:flex;gap:10px} ul.req li:last-child{border:none}
+  ul.req b{color:var(--text);min-width:120px;font-weight:600}
+  .note{border-left:3px solid var(--accent);background:var(--panel);border-radius:0 14px 14px 0;padding:18px 22px;color:var(--muted);font-size:14.5px}
+  .note b{color:var(--text)}
+  .tech{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .tech span{font-size:13px;padding:5px 12px;border-radius:20px;border:1px solid var(--hair2);color:var(--muted)}
+  footer{padding:70px 0 50px;color:var(--faint);font-size:14px;text-align:center}
+  footer a{color:var(--muted)}
+  @media(max-width:900px){.grid,.steps{grid-template-columns:1fr 1fr}.install,.gallery{grid-template-columns:1fr}}
+  @media(max-width:560px){.grid,.steps{grid-template-columns:1fr} nav a.l{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="#"><i>♪</i>Karaoke Studio</a>
+    <span class="sp"></span>
+    <a class="l" href="#ozellikler">Özellikler</a>
+    <a class="l" href="#kurulum">Kurulum</a>
+    <a class="btn sm" href="https://github.com/rinvles/karaoke-studio">GitHub</a>
+  </nav>
+
+  <header class="hero">
+    <div class="eyebrow">Ücretsiz · Açık kaynak · Bilgisayarında çalışır</div>
+    <h1>Bütün gecenin karaokesi,<br><span>tek bir videoda.</span></h1>
+    <p class="lead">Şarkıyı adıyla ara, istediğin yerden kırp, vokali istediğin kadar kıs. Sözler otomatik bulunur ve satır satır zamanlanır. Bir saatlik oturumun tek tıkla videoya dönüşür.</p>
+    <div class="cta">
+      <a class="btn p" href="https://github.com/rinvles/karaoke-studio/releases/latest/download/KaraokeStudio.zip">⬇ Windows için indir</a>
+      <a class="btn" href="https://github.com/rinvles/karaoke-studio">Kaynak kodu</a>
+    </div>
+    <div class="meta">Windows 10/11 · NVIDIA ekran kartı önerilir · ~5 GB kurulum</div>
+    <div class="shot"><img src="img/editor.webp" alt="Karaoke Studio arayüzü: arama sonuçları, oturum listesi, söz önizlemesi ve dalga formlu kırpma çizelgesi" width="1440" height="900"></div>
+  </header>
+
+  <section id="ozellikler">
+    <h2>Neler yapabiliyor?</h2>
+    <p class="sub">Karaoke uygulamaları genelde tek şarkı için yapılmış. Bu ise uzun oturumlar için: çok şarkı, tek video.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">🔎</div><h3>Adıyla ara, tıkla, ekle</h3><p>Şarkı adını yaz, sonuçlardan istediğini seç. Sözlerle en iyi eşleşen “stüdyo kaydı” versiyonları işaretlenir.</p></div>
+      <div class="card"><div class="ic">🎚️</div><h3>Vokal seviyesi</h3><p>Yapay zeka (Demucs) vokali müzikten ayırır. %0 tam karaoke, %10 arkada hafif bir rehber ses, %100 orijinal.</p></div>
+      <div class="card"><div class="ic">✂️</div><h3>Dalga formunda kırpma</h3><p>Şarkının başını ya da sonunu tutamaçları sürükleyerek kes. Son 40 saniyeyi istemiyorsan iki saniyelik iş.</p></div>
+      <div class="card"><div class="ic">📝</div><h3>Otomatik sözler</h3><p>Zamanlı sözler LRCLIB'den gelir. Bulunamazsa Whisper şarkıyı dinleyip yazar. Doğru metni yapıştırırsan onu otomatik zamanlar.</p></div>
+      <div class="card"><div class="ic">🎨</div><h3>Arka plana uygun yazı</h3><p>Hazır arka planlardan birini seç ya da kendi görselini/videonu yükle. Yazı ve vurgu renkleri arka plana göre otomatik seçilir.</p></div>
+      <div class="card"><div class="ic">🎬</div><h3>Hızlı uzun video</h3><p>NVIDIA ekran kartıyla bir saatlik 1080p video dakikalar içinde hazır olur. YouTube bölüm listesi de birlikte oluşturulur.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Nasıl çalışır?</h2>
+    <p class="sub">Her şarkı arka planda sırayla hazırlanır, sen bu sırada diğerlerini düzenlersin.</p>
+    <div class="steps">
+      <div class="step"><h3>Seç</h3><p>Şarkıları adıyla arayıp oturuma ekle, sürükleyerek sırala.</p></div>
+      <div class="step"><h3>Hazırla</h3><p>Ses iner, vokal ayrılır, sözler bulunup zamanlanır.</p></div>
+      <div class="step"><h3>Düzenle</h3><p>Kırp, vokali ayarla, sözleri önizlemede kontrol et.</p></div>
+      <div class="step"><h3>Oluştur</h3><p>Önce 60 saniye dene, beğenince tüm videoyu al.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ekran görüntüleri</h2>
+    <p class="sub">Önizlemede gördüğün, videoda çıkanla birebir aynı.</p>
+    <div class="gallery">
+      <figure class="wide"><img src="img/frame.webp" alt="Oluşturulan videodan bir kare: söylenen satır vurgulu" loading="lazy"><figcaption>Videodan bir kare: art arda söylenen satırlar aynı ekranda, söylenen satır vurgulu.</figcaption></figure>
+      <figure><img src="img/style.webp" alt="Görünüm ayarları: arka planlar, font ve renkler" loading="lazy"><figcaption>Arka plan, font, renkler ve düzen ayarları.</figcaption></figure>
+      <figure><img src="img/lyrics.webp" alt="Kırpma, vokal seviyesi ve söz düzenleyici" loading="lazy"><figcaption>Kırpma, vokal seviyesi ve satır satır söz düzenleme.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="kurulum">
+    <h2>Kurulum</h2>
+    <p class="sub">Kurulum tek bir dosyayla otomatik yapılır, komut yazman gerekmez.</p>
+    <div class="install">
+      <div class="card">
+        <ol class="inst">
+          <li><b><a href="https://github.com/rinvles/karaoke-studio/releases/latest/download/KaraokeStudio.zip">KaraokeStudio.zip</a></b>'i indir ve kısa bir yola çıkar (ör. <code>C:\KaraokeStudio</code>).</li>
+          <li><b><code>1-Kurulum.bat</code></b>'a çift tıkla. Python, ffmpeg, PyTorch ve yapay zeka modelleri kendiliğinden kurulur (10–20 dk).</li>
+          <li>Bundan sonra her kullanımda <b><code>2-Baslat.bat</code></b>'ı aç. Uygulama tarayıcıda açılır.</li>
+          <li>Kurulum “bulunamadı” diyerek yarıda kalırsa <code>1-Kurulum.bat</code>'ı bir kez daha çalıştır.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <ul class="req">
+          <li><b>İşletim sistemi</b>Windows 10 / 11</li>
+          <li><b>Ekran kartı</b>NVIDIA (RTX 3060 / 4060 ve üstü önerilir). CPU ile de çalışır ama yavaş olur.</li>
+          <li><b>Disk</b>~5 GB + şarkılar</li>
+          <li><b>İnternet</b>Kurulum ve şarkı indirme için</li>
+        </ul>
+        <div class="tech"><span>Python</span><span>FastAPI</span><span>Demucs</span><span>Whisper</span><span>yt-dlp</span><span>LRCLIB</span><span>ffmpeg + libass</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="note"><b>Sorumlu kullanım.</b> Karaoke Studio kişisel kullanım için, yalnızca senin bilgisayarında çalışır. Şarkılar ve sözler sahiplerine aittir. İndirdiğin içerikler için YouTube'un kullanım koşullarına ve telif haklarına uymak senin sorumluluğunda. Oluşturduğun videoları yayınlarsan telif talepleri gelebileceğini unutma.</div>
+  </section>
+
+  <footer>
+    <a href="https://github.com/rinvles">rinvles</a> tarafından yapıldı · <a href="https://github.com/rinvles/karaoke-studio">GitHub</a> · MIT lisansı
+  </footer>
+</div>
+</body>
+</html>
