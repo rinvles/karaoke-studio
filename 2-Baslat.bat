@@ -22,10 +22,8 @@ if errorlevel 1 (
 echo yt-dlp guncelleniyor - YouTube sik degistigi icin her acilista...
 .venv\Scripts\python.exe -m pip install -U "yt-dlp[default]" -q --disable-pip-version-check
 
-echo.
-echo Karaoke Studio aciliyor: http://127.0.0.1:8765
-echo Kapatmak icin bu pencereyi kapat.
-echo.
-start "" cmd /c "timeout /t 4 >nul & start http://127.0.0.1:8765"
-.venv\Scripts\python.exe -m uvicorn app.server:app --host 127.0.0.1 --port 8765
-pause
+echo Karaoke Studio aciliyor, tarayici birazdan acilacak...
+echo Kapatmak icin uygulamadaki "Kapat" butonunu kullan.
+start "" ".venv\Scripts\pythonw.exe" -m app.run
+timeout /t 3 >nul
+exit /b 0

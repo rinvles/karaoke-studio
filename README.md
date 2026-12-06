@@ -16,7 +16,7 @@ Uzun karaoke oturumları için video hazırlayıcı. Şarkıyı adıyla ara, kı
 
 ## Kullanım
 
-**`2-Baslat.bat`**'a çift tıkla, tarayıcıda `http://127.0.0.1:8765` açılır. Siyah pencere açık kaldığı sürece çalışır.
+**`2-Baslat.bat`**'a çift tıkla. Birkaç saniye sonra tarayıcıda `http://127.0.0.1:8765` açılır (açılmazsa bu adresi kendin yaz). Uygulama arka planda çalışır; kapatmak için sağ üstteki **⏻ Kapat** butonunu kullan.
 
 1. **Şarkı ekle:** Sol üstteki arama kutusuna şarkı ya da sanatçı adını yaz, çıkan sonuçlardan istediğine tıkla. "Stüdyo kaydı" etiketli olanlar sözlerle en iyi eşleşir. (Link yapıştırmak da hâlâ çalışır.)
 2. Her şarkı sırayla **indirilir → vokal ayrılır → sözleri bulunur**. RTX 4060'ta şarkı başına yaklaşık 20–40 sn sürer.
@@ -27,7 +27,12 @@ Uzun karaoke oturumları için video hazırlayıcı. Şarkıyı adıyla ara, kı
    - **Sözler yanlışsa:** Genius'tan doğru metni kopyala → *Doğru metni yapıştır* → *Zamanla*. Whisper her satırın ne zaman söylendiğini bulur.
    - Tek bir satırın zamanı kaymışsa: imleci o satıra koy, şarkıda doğru yerde *⏱ Bu satırın zamanı = şu an*'a bas, sonra *Kaydet*.
 4. **Video ayarları:** Arka plan seç ya da kendi görselini/videonu yükle. Yazı rengi arka plana göre otomatik seçilir, istersen elle değiştir.
-5. Alttan önce **İlk 60 sn'yi dene**, beğenince **Videoyu oluştur**. Video `Videolar` klasörüne kaydedilir. YouTube için bölüm listesi (`.bolumler.txt`) de yanına yazılır.
+5. Alttan önce **İlk 60 sn'yi dene**, beğenince **Videoyu oluştur**. Video `Videolar` klasörüne kaydedilir.
+6. Video bitince **YouTube'a yüklemek ister misin?** diye sorar. *YouTube'da yükle* dersen:
+   - YouTube'un yükleme sayfası açılır (kanal, başlık, gizlilik seçimlerini sen yaparsın),
+   - video dosyası klasörde seçili olarak açılır — YouTube'a sürükleyip bırak,
+   - şarkı listesi panoya kopyalanır — YouTube'da *Açıklama* kutusuna yapıştır, videoda şarkı bölümleri olur.
+   Yükleme bitince **Yükledim, temizle** → **Eminim, sil** dersen oturumdaki şarkılar ve video bilgisayardan silinir.
 
 1 saatlik 1080p video, NVIDIA kodlayıcıyla (NVENC) genelde birkaç dakikada çıkar. *720p* seçersen daha da hızlı olur.
 
@@ -47,7 +52,7 @@ Spotify linkleri anahtarsız da çalışır. Çalışmazsa developer.spotify.com
 
 - **İndirme hatası (YouTube):** `2-Baslat.bat` her açılışta yt-dlp'yi günceller; kapatıp tekrar aç. Hâlâ olmuyorsa *Yanlış şarkı mı indi?* bölümüne başka bir link yapıştır.
 - **"GPU bulunamadı":** NVIDIA sürücünü güncelle (GeForce Experience / NVIDIA App).
-- Siyah pencerede kırmızı hata yazarsa metni kopyalayıp sorabilirsin.
+- Bir şey ters giderse hata kayıtları `data\log.txt` dosyasında; içeriğini kopyalayıp sorabilirsin.
 
 ## Klasörler
 
@@ -57,6 +62,7 @@ Spotify linkleri anahtarsız da çalışır. Çalışmazsa developer.spotify.com
 
 ## Teknik yapı
 
+- `app/run.py` — pencere açmadan başlatıcı (kayıtlar `data/log.txt`)
 - `app/server.py` — FastAPI ile yerel web sunucusu (`127.0.0.1:8765`)
 - `app/sources.py` — YouTube araması ve indirme (yt-dlp), Spotify listelerini okuma
 - `app/ml.py` — Demucs (vokal ayırma) ve Whisper (söz çıkarma/zamanlama)

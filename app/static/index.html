@@ -147,6 +147,11 @@
   .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .4s}
   #chapters{font-family:Consolas,monospace;font-size:12.5px;height:130px;margin-top:12px}
   .toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:var(--raised2);border:1px solid var(--hair2);padding:9px 16px;border-radius:12px;box-shadow:var(--shadow);font-size:13.5px;z-index:50;transition:opacity .3s}
+  .modal-bg{position:fixed;inset:0;background:rgba(8,10,15,.6);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:60}
+  .modal{width:min(480px,calc(100% - 40px));background:var(--panel);border:1px solid var(--hair2);border-radius:18px;box-shadow:var(--shadow);padding:24px}
+  .modal h3{margin:0 0 8px;font-size:18px} .modal p{margin:0 0 18px;color:var(--muted);line-height:1.6} .modal p b{color:var(--text)}
+  .modal .row{justify-content:flex-end}
+  .btn.danger{background:#e07b7b;border:none;color:#1a0f0f;font-weight:650} .btn.danger:hover{filter:brightness(1.07)}
   @media (max-width:1100px){ main{grid-template-columns:1fr} .cols{grid-template-columns:1fr} }
 </style>
 </head>
@@ -155,6 +160,7 @@
   <div class="logo"><i>♪</i>Karaoke Studio</div>
   <div class="space"></div>
   <span class="pill" id="gpuInfo">…</span>
+  <button class="btn sm ghost" id="quitBtn" title="Uygulamayı kapat">⏻ Kapat</button>
 </header>
 
 <main>
@@ -321,10 +327,32 @@
     <a class="btn hidden" id="openVideo" target="_blank">▶ Videoyu aç</a>
     <button class="btn ghost hidden" id="openFolder">📁 Klasör</button>
     <button class="btn ghost hidden" id="chapBtn">YouTube bölümleri</button>
+    <button class="btn hidden" id="ytBtn">⇪ YouTube'a yükle</button>
   </div>
   <textarea id="chapters" class="hidden" readonly></textarea>
 </div>
 <div class="toast hidden" id="toast"></div>
+<div class="modal-bg hidden" id="finishModal"><div class="modal">
+  <div id="fmAsk">
+    <h3>🎉 Video hazır</h3>
+    <p>YouTube'a yüklemek ister misin? YouTube'un yükleme sayfasını açarım, başlık, gizlilik ve kanal seçimlerini sen yaparsın.</p>
+    <div class="row"><button class="btn ghost" data-fm="close">Şimdilik kalsın</button><button class="btn primary" data-fm="open">YouTube'da yükle</button></div>
+  </div>
+  <div id="fmGuide" class="hidden">
+    <h3>YouTube'da yükle</h3>
+    <p>1. Tarayıcıda YouTube yükleme sayfası açıldı. Doğru kanalda olduğunu kontrol et.<br>
+       2. Video dosyası klasörde <b>seçili</b> olarak açıldı: onu YouTube sayfasına sürükleyip bırak.<br>
+       3. Şarkı listesi panoya kopyalandı: YouTube'da <b>Açıklama</b> kutusuna yapıştır (Ctrl+V). Böylece videoda şarkı bölümleri olur.<br>
+       4. Yükleme bitince aşağıdaki butona bas, bilgisayardaki dosyaları temizleyelim.</p>
+    <div class="row"><button class="btn ghost" data-fm="copy">Açıklamayı tekrar kopyala</button><button class="btn ghost" data-fm="folder">Klasörü tekrar aç</button>
+      <button class="btn ghost" data-fm="close">Sonra</button><button class="btn primary" data-fm="uploaded">Yükledim, temizle</button></div>
+  </div>
+  <div id="fmSure" class="hidden">
+    <h3>Emin misin?</h3>
+    <p>Bu oturumdaki <b id="fmCount"></b> şarkı ve video bilgisayardan <b>kalıcı olarak</b> silinecek, geri alınamaz. YouTube'da yüklemenin bittiğinden emin ol: Yükleniyor yazısı gitmiş olmalı, “İşleniyor” yazıyorsa sorun değil.</p>
+    <div class="row"><button class="btn ghost" data-fm="back">Vazgeç</button><button class="btn danger" data-fm="clear">Eminim, sil</button></div>
+  </div>
+</div></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -761,16 +789,62 @@ function renderBar() {
   $("#openVideo").classList.toggle("hidden", !done); if (done) $("#openVideo").href = `/output/${encodeURIComponent(R.output)}`;
   $("#openFolder").classList.toggle("hidden", !done); $("#chapBtn").classList.toggle("hidden", !done || !R.chapters);
   if (done) $("#chapters").value = R.chapters;
+  // YouTube'a yükleme (kullanıcı kendisi yükler)
+  const canUp = done && !R.test;
+  $("#ytBtn").classList.toggle("hidden", !canUp);
+  if (!run && R.status === "idle" && R.message) { $("#rStage").textContent = "✓ " + R.message; $("#rStage").style.color = "var(--ok)"; }
+  if (canUp && askedFor !== R.output) { askedFor = R.output; openFinish(); }
 }
+let askedFor = null;
+const fmShow = id => ["#fmAsk", "#fmGuide", "#fmSure"].forEach(x => $(x).classList.toggle("hidden", x !== id));
+function openFinish(step = "#fmAsk") { fmShow(step); $("#finishModal").classList.remove("hidden"); }
+const copyDesc = async () => {
+  const text = "Şarkılar:\n" + (S.render.chapters || "") + "\n\nKaraoke Studio ile hazırlandı.";
+  try { await navigator.clipboard.writeText(text); toast("Şarkı listesi panoya kopyalandı"); }
+  catch (e) { $("#chapters").classList.remove("hidden"); toast("Kopyalanamadı — alttaki listeden elle kopyala"); }
+};
+$("#ytBtn").onclick = () => openFinish("#fmGuide");
+$("#finishModal").addEventListener("click", async e => {
+  const a = e.target.closest("[data-fm]")?.dataset.fm; if (!a && e.target.id !== "finishModal") return;
+  if (!a || a === "close") { $("#finishModal").classList.add("hidden"); return; }
+  if (a === "open") {
+    window.open("https://www.youtube.com/upload", "_blank");
+    copyDesc(); api("/api/show_video", {method: "POST"}).catch(err => toast(err.message)); fmShow("#fmGuide");
+  }
+  if (a === "copy") copyDesc();
+  if (a === "folder") api("/api/show_video", {method: "POST"}).catch(err => toast(err.message));
+  if (a === "uploaded") { $("#fmCount").textContent = S.songs.length; fmShow("#fmSure"); }
+  if (a === "back") fmShow("#fmGuide");
+  if (a === "clear") {
+    $("#finishModal").classList.add("hidden"); P.stop();
+    try { const r = await api("/api/clear_session", {method: "POST"}); toast(`Temizlendi: ${r.deleted} şarkı ve video silindi`); select(null); }
+    catch (err) { toast(err.message); }
+    refresh();
+  }
+});
 $("#renderBtn").onclick = () => api("/api/render", {method: "POST", json: {test: false}}).then(refresh).catch(e => toast(e.message));
 $("#testBtn").onclick = () => api("/api/render", {method: "POST", json: {test: true}}).then(refresh).catch(e => toast(e.message));
 $("#cancelBtn").onclick = () => api("/api/render/cancel", {method: "POST"});
 $("#openFolder").onclick = () => api("/api/open_output", {method: "POST"});
 $("#chapBtn").onclick = () => $("#chapters").classList.toggle("hidden");
 
+// ------------------------------------------------------------ kapatma
+$("#quitBtn").onclick = async () => {
+  const msg = S && S.render.status === "running" ? "Video oluşturuluyor; kapatırsan yarıda kalır. Yine de kapatılsın mı?"
+    : S && S.songs.some(s => BUSY[s.status]) ? "Hazırlanan şarkılar var; bir sonraki açılışta kaldığı yerden devam eder. Kapatılsın mı?"
+    : "Karaoke Studio kapatılsın mı?";
+  if (!confirm(msg)) return;
+  P.stop(); closed = true;
+  try { await api("/api/shutdown", {method: "POST"}); } catch (e) {}
+  document.body.innerHTML = `<div class="empty" style="padding-top:22vh"><div class="big">👋</div><b style="color:var(--text);font-size:18px">Karaoke Studio kapatıldı</b><br>
+    Tekrar açmak için <code>2-Baslat.bat</code> dosyasına çift tıkla. Bu sekmeyi kapatabilirsin.</div>`;
+};
+let closed = false;
+
 // ------------------------------------------------------------ yenileme döngüsü
 async function refresh() {
-  try { S = await api("/api/state"); } catch (e) { $("#rStage").textContent = "Sunucuya ulaşılamıyor — 2-Baslat.bat açık mı?"; return; }
+  if (closed) return;
+  try { S = await api("/api/state"); } catch (e) { $("#rStage").textContent = "Uygulama kapalı görünüyor — 2-Baslat.bat ile aç."; return; }
   renderList(); renderBar();
   if (selId && !song()) select(null);
   if (selId) fillEditor(false);
@@ -783,7 +857,7 @@ async function boot() {
   if (S.songs.length) select(S.songs[0].id);
   (async function poll() {
     const busy = S && (S.render.status === "running" || S.songs.some(s => BUSY[s.status]) || S.queue);
-    await new Promise(r => setTimeout(r, busy ? 1200 : 4000)); await refresh(); poll();
+    await new Promise(r => setTimeout(r, busy ? 1200 : 4000)); if (closed) return; await refresh(); poll();
   })();
 }
 boot();

@@ -339,6 +339,53 @@ def start_render(body: dict = Body(default={})):
     return {"ok": True}
 
 
+def clear_session(video: Path):
+    """Yükleme başarılı olduktan sonra: oturumdaki şarkıları ve videoyu siler."""
+    with store.LOCK:
+        ids = [s["id"] for s in store.STATE["songs"]]
+        store.STATE["songs"] = []
+        store.save()
+    for sid in ids:
+        shutil.rmtree(store.DIRS["songs"] / sid, ignore_errors=True)
+    for f in (video, video.with_suffix(".bolumler.txt")):
+        f.unlink(missing_ok=True)
+    shutil.rmtree(store.DIRS["render"], ignore_errors=True)
+    return len(ids)
+
+
+def _video() -> Path:
+    R = store.RENDER
+    if R["status"] != "done" or not R.get("output") or R.get("test"):
+        raise HTTPException(400, "Hazır bir video yok.")
+    v = store.DIRS["output"] / R["output"]
+    if not v.is_file():
+        raise HTTPException(404, "Video dosyası bulunamadı.")
+    return v
+
+
+@app.post("/api/show_video")
+def show_video():
+    """Video dosyasını klasörde seçili olarak açar (YouTube'a sürükleyip bırakmak için)."""
+    v = _video()
+    if sys.platform.startswith("win"):
+        subprocess.Popen(["explorer", "/select,", str(v)])
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", str(v)])
+    else:
+        subprocess.Popen(["xdg-open", str(v.parent)])
+    return {"ok": True}
+
+
+@app.post("/api/clear_session")
+def clear():
+    """Kullanıcı YouTube'a yüklediğini onayladıktan sonra şarkıları ve videoyu siler."""
+    v = _video()
+    n = clear_session(v)
+    store.RENDER.update(status="idle", stage="", progress=0.0, message=f"Temizlendi: {n} şarkı ve video silindi.",
+                        output=None, chapters="")
+    return {"deleted": n}
+
+
 @app.post("/api/render/cancel")
 def cancel_render():
     _cancel.set()
@@ -351,6 +398,14 @@ def output(name: str):
     if ".." in name or not p.exists():
         raise HTTPException(404)
     return FileResponse(p)
+
+
+@app.post("/api/shutdown")
+def shutdown():
+    """Uygulamayı kapatır (arayüzdeki Kapat butonu)."""
+    _cancel.set()
+    threading.Timer(0.5, os._exit, [0]).start()
+    return {"ok": True}
 
 
 @app.post("/api/open_output")
