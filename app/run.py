@@ -44,7 +44,23 @@ def open_when_ready(timeout: float = 120):
     alert("Karaoke Studio 2 dakikada açılamadı.\n\nAyrıntılar: " + str(LOG))
 
 
+def hide_child_consoles():
+    """Windows: ffmpeg, yt-dlp, Whisper gibi alt programlar kendi siyah pencerelerini açmasın."""
+    if not sys.platform.startswith("win"):
+        return
+    import subprocess
+    NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW
+    orig = subprocess.Popen.__init__
+
+    def init(self, *args, **kwargs):
+        kwargs["creationflags"] = kwargs.get("creationflags", 0) | NO_WINDOW
+        orig(self, *args, **kwargs)
+
+    subprocess.Popen.__init__ = init
+
+
 def main():
+    hide_child_consoles()
     LOG.parent.mkdir(exist_ok=True)
     log = open(LOG, "a", encoding="utf-8", buffering=1)
     sys.stdout = sys.stderr = log
