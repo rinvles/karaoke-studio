@@ -76,6 +76,19 @@ def build_timeline(songs: list[dict], settings: dict, songs_dir: Path) -> list[d
             a["trans_next"] = "dj"   # ritim bulunamadı: DJ geçişine düş
         if mode != "gap":
             a["overlap_next"] = round(min(L, a["dur"] / 3, b["dur"] / 3), 3)
+    breath = float(settings.get("breath", 0) or 0)
+    if breath > 0 and mode != "gap":
+        for e in tl[1:]:
+            bn = _beats_cached(e["folder"], e["trim_start"], min(e["trim_end"], e["trim_start"] + 12))
+            beat = bn["beat"] if bn and bn.get("conf", 0) >= 0.12 else None
+            if beat:
+                bars = max(1, round(breath / (4 * beat)))
+                lead = bars * 4 * beat
+            else:
+                lead = breath
+            e["lead"] = round(lead, 4)
+            e["bed_beat"] = beat
+            e["dur"] += e["lead"]
     t = 0.0
     for i, e in enumerate(tl):
         e["offset"] = t
@@ -213,10 +226,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
     for e in tl:
         s = e["song"]
-        seg0 = e["offset"]
-        seg1 = seg0 + (e["lyrics_until"] if "lyrics_until" in e else e["dur"] - e.get("overlap_next", 0.0) * 0.5)
-        shift = e["offset"] - e["trim_start"]
-        if show_titles:
+        lead = e.get("lead", 0.0)
+        seg0 = e["offset"] + lead
+        seg1 = e["offset"] + (e["lyrics_until"] + lead if "lyrics_until" in e else e["dur"] - e.get("overlap_next", 0.0) * 0.5)
+        shift = seg0 - e["trim_start"]
+        if lead > 1.0:  # nefes arası: ekranda "Sıradaki" kartı
+            name = " — ".join(x for x in (s.get("artist"), s.get("title")) if x)
+            add(e["offset"] + 0.3, seg0 - 0.2, "Lyric",
+                f"{{\\fad(500,400)\\1c{txt}\\1a&H60&\\fscx55\\fscy55}}Sıradaki\\N{{\\1a&H00&\\1c{hl}\\fscx100\\fscy100}}" + ass_escape(name))
+        if show_titles and lead <= 1.0:
             name = " — ".join(x for x in (s.get("artist"), s.get("title")) if x)
             add(seg0 + 0.4, min(seg0 + 6.0, seg1), "Title", "{\\fad(500,600)}" + ass_escape(name))
         blocks = song_blocks(s, settings, (e["trim_start"], e["trim_start"] + (seg1 - seg0)))

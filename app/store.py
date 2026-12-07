@@ -33,6 +33,7 @@ DEFAULT_SETTINGS = {
     "song_gap": 2.0,
     "transition": "dj",             # gap | crossfade | dj | echo
     "transition_len": 6.0,          # saniye
+    "breath": 0.0,                  # şarkılar arası nefes (sn); 0 = yok
     "normalize": True,              # şarkıların ses seviyesini eşitle
     "vocal": 1.0,                   # 0..1 — tüm şarkılar için varsayılan vokal seviyesi
     "title_cards": True,

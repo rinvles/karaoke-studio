@@ -146,3 +146,36 @@ def impact(n: int) -> np.ndarray:
     t = np.arange(n) / SR
     boom = np.sin(2 * np.pi * (48 + 60 * np.exp(-t * 25)) * t) * np.exp(-t * 5.5) * 0.45
     return np.stack([boom, boom], 1).astype(np.float32)
+
+
+# ---------------------------------------------------------------- nefes arası
+
+def breath_bed(src: np.ndarray, length: int, beat: float | None) -> np.ndarray:
+    """Yeni şarkının sözsüz ilk ölçüsünü (ya da ilk saniyelerini) `length` örnek boyunca döndürür.
+    Boğuk başlar, filtre yavaşça açılır; sonunda şarkı tam vuruşta başlar."""
+    if length <= 0 or len(src) == 0:
+        return np.zeros((max(0, length), 2), np.float32)
+    if beat:
+        loop = src[: int(4 * beat * SR)]
+        xf = int(0.004 * SR)
+    else:
+        loop = src[: int(4.0 * SR)]
+        xf = int(0.4 * SR)
+    loop = loop.copy()
+    if len(loop) < xf * 3:
+        return np.zeros((length, 2), np.float32)
+    ramp = np.linspace(0, 1, xf, dtype=np.float32)[:, None]
+    loop[:xf] *= ramp
+    loop[-xf:] *= ramp[::-1]
+    reps = int(np.ceil(length / max(1, len(loop) - xf))) + 1
+    out = np.zeros((reps * len(loop), 2), np.float32)
+    pos = 0
+    for _ in range(reps):
+        out[pos:pos + len(loop)] += loop
+        pos += len(loop) - (0 if beat else xf)
+    y = out[:length]
+    # alçak geçiren filtre yavaşça açılır (boğuk -> net), ses hafifçe yükselir
+    y = spectral(y, lambda tt, f: 1 / (1 + (np.maximum(f, 1) / (350.0 * (9000 / 350.0) ** (tt ** 2.2))) ** 4))
+    t = np.linspace(0, 1, length, dtype=np.float32)[:, None]
+    y *= 0.55 + 0.4 * t
+    return soft_limit(y)

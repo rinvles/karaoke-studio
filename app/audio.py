@@ -69,6 +69,22 @@ def song_segment(folder: Path, start: float, end: float, vocal: float, cut_end: 
     return transitions.soft_limit(x)
 
 
+def _bed(e: dict, song: np.ndarray) -> np.ndarray:
+    """Nefes arası için yeni şarkının sözsüz başından döngü (vokal kanalı katılmaz)."""
+    folder = e["folder"]
+    src_file = folder / "instrumental.wav" if (folder / "instrumental.wav").exists() else folder / "source.wav"
+    beat = e.get("bed_beat")
+    src = read_wav(src_file, e["trim_start"], e["trim_start"] + (4 * beat if beat else 4.0) + 0.1)
+    bed = transitions.breath_bed(src, int(e["lead"] * SR), beat)
+    # şarkının kendi seviyesine yakın olsun
+    ref = song[: int(10 * SR)]
+    r_song = float(np.sqrt(np.mean(ref ** 2))) if len(ref) else 0
+    r_src = float(np.sqrt(np.mean(src ** 2))) if len(src) else 0
+    if r_song > 1e-4 and r_src > 1e-4:
+        bed *= min(4.0, r_song / r_src)
+    return transitions.soft_limit(bed)
+
+
 class _Writer:
     def __init__(self, w, limit_frames):
         self.w, self.limit, self.n = w, limit_frames, 0
@@ -97,6 +113,10 @@ def chunks(timeline: list[dict], settings: dict):
         if e.get("impact"):
             n = min(len(x), int(0.9 * SR))
             x[:n] = transitions.soft_limit(x[:n] + transitions.impact(n))
+        if e.get("lead"):
+            x = np.concatenate([_bed(e, x), x])
+            if "cut" in e:
+                e = dict(e, cut=e["cut"] + e["lead"])  # yatak eklendiği için kesme noktası ileri kayar
         start = 0
         if carry is not None:
             L = min(len(carry), len(x) // 2)
@@ -138,7 +158,7 @@ def transition_preview(a: dict, b: dict, settings: dict, pad: float = 8.0) -> np
     a2, b2 = dict(a), dict(b)
     edge = a["cut"] if "cut" in a else a["trim_end"] - a.get("overlap_next", 0)
     a2["trim_start"] = max(a["trim_start"], edge - pad)
-    b2["trim_end"] = min(b["trim_end"], b["trim_start"] + b.get("overlap_next", 0) + a.get("overlap_next", 0) + pad)
+    b2["trim_end"] = min(b["trim_end"], b["trim_start"] + a.get("overlap_next", 0) + pad)
     for k in ("overlap_next", "cut", "roll_beat"):
         b2.pop(k, None)
     b2["cut_end"] = True

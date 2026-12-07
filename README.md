@@ -28,7 +28,7 @@ Uzun karaoke oturumları için video hazırlayıcı. Şarkıyı adıyla ara, kı
    - Tek bir satırın zamanı kaymışsa: imleci o satıra koy, şarkıda doğru yerde *⏱ Bu satırın zamanı = şu an*'a bas, sonra *Kaydet*.
 4. **Video ayarları:** Arka plan seç ya da kendi görselini/videonu yükle. Yazı rengi arka plana göre otomatik seçilir, istersen elle değiştir.
 5. Alttan önce **İlk 60 sn'yi dene**, beğenince **Videoyu oluştur**. Video `Videolar` klasörüne kaydedilir.
-6. **Geçişler** (*Görünüm → Şarkı geçişleri*): 🔥 *Yaratıcı* (ritmi bulup son ölçüyü hızlanarak döndürür, yeni şarkı tam vuruşta “drop” ile girer), 🎧 *DJ geçişi* (filtre + bas değişimi), 🌊 *Eko çıkışı*, 〰 *Yumuşak*, ⏸ *Sessiz boşluk*. Bir şarkıda **⇄ Geçişi dinle** ile sonraki şarkıya geçişi videoyu oluşturmadan duyabilirsin.
+6. **Geçişler** (*Görünüm → Şarkı geçişleri*): 🔥 *Yaratıcı* (ritmi bulup son ölçüyü hızlanarak döndürür, yeni şarkı tam vuruşta “drop” ile girer), 🎧 *DJ geçişi* (filtre + bas değişimi), 🌊 *Eko çıkışı*, 〰 *Yumuşak*, ⏸ *Sessiz boşluk*. Bir şarkıda **⇄ Geçişi dinle** ile sonraki şarkıya geçişi videoyu oluşturmadan duyabilirsin. **Nefes arası** (0–20 sn) açıksa geçişten sonra yeni şarkının sözsüz ilk ölçüsü filtreli döner ve ekranda “Sıradaki” yazar; söyleyenler dinlenir.
 7. Video bitince **YouTube'a yüklemek ister misin?** diye sorar. Aşağıdaki kurulumu yaptıysan **Gizli yükle** ile video başlığı ve şarkı listesiyle kanalına gizli yüklenir, sonra YouTube Studio'da açıp kontrol edersin. Kurulum yoksa (ya da *Kendim yükleyeceğim* dersen):
    - YouTube'un yükleme sayfası açılır (kanal, başlık, gizlilik seçimlerini sen yaparsın),
    - video dosyası klasörde seçili olarak açılır — YouTube'a sürükleyip bırak,

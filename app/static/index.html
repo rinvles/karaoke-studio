@@ -310,6 +310,11 @@
           <div id="crBox"><label class="f">Geçiş süresi</label><div class="small muted">Şarkının temposuna göre 2 ölçü (8 vuruş). Ritim bulunamayan şarkıda DJ geçişi kullanılır.</div></div>
           <div><label class="f">Ses</label><div class="check"><input type="checkbox" id="sNormalize"><label for="sNormalize">Şarkıların ses seviyesini eşitle</label></div></div>
         </div>
+        <div class="g2" id="breathBox">
+          <div><label class="f"><span>Nefes arası</span><b id="breathLbl"></b></label><input type="range" id="sBreath" min="0" max="20" step="1">
+            <div class="scale"><span>Yok</span><span>20 sn</span></div></div>
+          <div class="small muted" style="align-self:end;padding-bottom:6px">Geçişten sonra yeni şarkının sözsüz ilk ölçüsü boğuk bir filtreyle ritmik döner, ekranda <b>Sıradaki</b> yazar. Kimse söylemek zorunda kalmaz; mikrofonu verme ve su içme zamanı. Süre ritme oturması için tam ölçüye yuvarlanır.</div>
+        </div>
         <div class="small faint" style="margin-top:10px">İpucu: Bir şarkıyı seçip <b>⇄ Geçişi dinle</b>'ye basarak sonraki şarkıya geçişi videoyu oluşturmadan duyabilirsin.</div>
       </div>
       <div class="panel">
@@ -760,7 +765,7 @@ const flushS = debounce(async () => {
   if ("background" in obj || "darken" in obj || "blur" in obj) loadBg();
   fillSettings(); drawPreview(); drawStylePreview();
   if ("max_lines" in obj || "block_gap" in obj) loadBlocks();
-  if ("transition" in obj || "transition_len" in obj || "song_gap" in obj) refresh();
+  if ("transition" in obj || "transition_len" in obj || "song_gap" in obj || "breath" in obj) refresh();
 }, 250);
 const queueS = (k, v) => { pendingS[k] = v; S.settings[k] = v; flushS(); fillLabels(); drawStylePreview(); drawPreview(); };
 function renderBgs() {
@@ -787,7 +792,7 @@ $("#fontFile").onchange = async e => { const f = e.target.files[0]; if (!f) retu
 function fillLabels() { const st = S.settings;
   $("#darkLbl").textContent = `%${Math.round(st.darken * 100)}`; $("#blurLbl").textContent = st.blur; $("#fsLbl").textContent = st.font_size;
   $("#mlLbl").textContent = st.max_lines; $("#bgapLbl").textContent = `${(+st.block_gap).toFixed(1)} sn`;
-  $("#sgapLbl").textContent = `${st.song_gap} sn`; if ($("#tlenLbl")) $("#tlenLbl").textContent = `${(+(st.transition_len ?? 6)).toFixed(1)} sn`; $("#gvocLbl").textContent = `%${Math.round(st.vocal * 100)}`; }
+  $("#sgapLbl").textContent = `${st.song_gap} sn`; if ($("#breathLbl")) $("#breathLbl").textContent = +(st.breath || 0) ? `~${st.breath} sn` : "Yok"; if ($("#tlenLbl")) $("#tlenLbl").textContent = `${(+(st.transition_len ?? 6)).toFixed(1)} sn`; $("#gvocLbl").textContent = `%${Math.round(st.vocal * 100)}`; }
 function fillSettings() {
   const st = S.settings;
   $("#sFont").innerHTML = META.fonts.map(f => `<option ${f === st.font ? "selected" : ""}>${esc(f)}</option>`).join("");
@@ -806,13 +811,16 @@ bindRange("#sBlockGap", "block_gap"); bindRange("#sSongGap", "song_gap"); bindRa
 $("#sVocal").addEventListener("input", () => { const s = song(); if (s && s.vocal == null) fillEditor(true); renderList(); });
 $("#sFont").onchange = e => queueS("font", e.target.value);
 bindRange("#sTransLen", "transition_len");
+bindRange("#sBreath", "breath");
 $("#sNormalize").onchange = e => queueS("normalize", e.target.checked);
 $("#transCards").addEventListener("click", e => { const c = e.target.closest("[data-tr]"); if (c) { queueS("transition", c.dataset.tr); fillTrans(); } });
 function fillTrans() { const st = S.settings, m = st.transition || "dj";
   $$("#transCards .tcard").forEach(c => c.classList.toggle("sel", c.dataset.tr === m));
   $("#tlenBox").classList.toggle("hidden", m === "gap" || m === "creative"); $("#gapBox").classList.toggle("hidden", m !== "gap");
   $("#crBox").classList.toggle("hidden", m !== "creative"); $("#sNormalize").checked = st.normalize !== false;
-  setRange($("#sTransLen"), st.transition_len ?? 6); $("#tlenLbl").textContent = `${(+(st.transition_len ?? 6)).toFixed(1)} sn`; }
+  setRange($("#sTransLen"), st.transition_len ?? 6); $("#tlenLbl").textContent = `${(+(st.transition_len ?? 6)).toFixed(1)} sn`;
+  $("#breathBox").classList.toggle("hidden", m === "gap"); setRange($("#sBreath"), st.breath || 0);
+  $("#breathLbl").textContent = +(st.breath || 0) ? `~${st.breath} sn` : "Yok"; }
 $("#sAccent").onchange = e => queueS("accent_mode", e.target.value);
 $("#sRes").onchange = e => queueS("resolution", e.target.value);
 $("#sTitles").onchange = e => queueS("title_cards", e.target.checked);
